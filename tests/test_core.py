@@ -24,6 +24,7 @@ from spheere_dt_api.core import (
     _finish,
     respond,
     route,
+    server_paths_removed,
     write_json,
 )
 from spheere_dt_api.inverse_config import resolve_simulation_source
@@ -33,6 +34,17 @@ from spheere_dt_api.inverse_config import resolve_simulation_source
 def client(tmp_path: Path):
     with TestClient(create_app(tmp_path)) as test_client:
         yield test_client
+
+
+def test_saved_report_path_keys_remain_unchanged_by_default(tmp_path: Path):
+    relative = "results/run/energy_monthly.csv"
+    absolute = str(tmp_path / relative)
+    report = {"input_provenance": {absolute: absolute}}
+
+    assert server_paths_removed(report, tmp_path) == {"input_provenance": {absolute: relative}}
+    assert server_paths_removed(report, tmp_path, path_keys=True) == {
+        "input_provenance": {relative: relative}
+    }
 
 
 def report_files(run: Run, tool: str, status: str) -> dict:

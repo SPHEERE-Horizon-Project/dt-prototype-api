@@ -49,11 +49,15 @@ RUN_ID_MESSAGE = (
 )
 # Exception names that DT Prototype commands raise for bad input rather than for bugs.
 INPUT_ERRORS = {
+    "_csv.Error",
     "CircularityInputError",
     "JSONDecodeError",
     "KeyError",
     "LCAInputError",
     "LCCInputError",
+    "pandas.errors.EmptyDataError",
+    "pandas.errors.ParserError",
+    "UnicodeDecodeError",
     "ValueError",
 }
 UNFINISHED = {"queued", "running"}
@@ -157,6 +161,13 @@ def write_json(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
+def json_object(value: object, field: str) -> dict[str, Any]:
+    """Copy a JSON object before filling in server-controlled settings."""
+    if not isinstance(value, dict):
+        raise InputError(f"{field} must be a JSON object", field)
+    return value.copy()
+
+
 def valid_run_id(run_id: object) -> bool:
     """Check whether a run ID is safe to use as a directory name."""
     return (
@@ -172,9 +183,9 @@ def now() -> str:
 
 @dataclass(frozen=True)
 class Part:
-    """One multipart field: a JSON document, an uploaded file or a short text value."""
+    """One multipart field with JSON, file uploads or a short text value."""
 
-    kind: Literal["json", "file", "text"]
+    kind: Literal["json", "file", "files", "text"]
     required: bool = True
 
 
@@ -186,6 +197,11 @@ async def read_parts(request: Request, spec: Mapping[str, Part]) -> RequestValue
         raise InputError(str(exc)) from exc
     values: dict[str, Any] = {}
     for name, part in spec.items():
+        if part.kind == "files":
+            uploads = form.getlist(name)
+            if uploads or part.required:
+                values[name] = await read_uploads(uploads, name)
+            continue
         item = form.get(name)
         if item is None or (isinstance(item, str) and not item.strip()):
             if part.required:
@@ -204,6 +220,22 @@ async def read_parts(request: Request, spec: Mapping[str, Part]) -> RequestValue
         else:
             values[name] = raw.decode("utf-8", errors="replace").strip()
     return values
+
+
+async def read_uploads(items: list[str | UploadFile], field: str) -> dict[str, bytes]:
+    """Read repeated file parts keyed by their multipart filenames."""
+    if not items:
+        raise InputError(f"Missing {field} part", field)
+    files = {}
+    for item in items:
+        if not isinstance(item, UploadFile) or not item.filename:
+            raise InputError(f"{field} requires files with names", field)
+        if item.filename in files:
+            raise InputError(f"Duplicate {field} filename {item.filename!r}", field)
+        files[item.filename] = await item.read()
+        if not files[item.filename]:
+            raise InputError(f"The {field} file {item.filename!r} is empty", field)
+    return files
 
 
 @dataclass(frozen=True)
@@ -398,29 +430,39 @@ def classify_failure(process: subprocess.CompletedProcess[str]) -> Exception:
     """Turn a failed command into an input error or a runner error."""
     lines = [line for line in (process.stderr or "").splitlines() if line.strip()]
     last = lines[-1] if lines else ""
-    match = re.match(r"(?:[\w.]+\.)?(\w+): (.*)", last)
-    if match and match.group(1) in INPUT_ERRORS:
-        message = match.group(2).strip("'\"")
-        if match.group(1) == "KeyError":
+    error_type, separator, message = last.partition(": ")
+    name = error_type.rsplit(".", 1)[-1]
+    if separator and (error_type in INPUT_ERRORS or name in INPUT_ERRORS):
+        if name == "KeyError":
+            message = message.strip("'\"")
             message = f"Missing required field {message!r}"
         return InputError(message)
     return RunnerError(last or process.stdout[-1000:] or "The runner exited unexpectedly")
 
 
-def server_paths_removed(value: object, root: Path) -> object:
+def server_paths_removed(value: object, root: Path, *, path_keys: bool = False) -> object:
     """Replace absolute run-storage paths in DT Prototype output with run-relative ones."""
     prefix = f"{root}/"
     if isinstance(value, str):
         return value.replace(prefix, "")
     if isinstance(value, list):
-        return [server_paths_removed(item, root) for item in value]
+        return [server_paths_removed(item, root, path_keys=path_keys) for item in value]
     if isinstance(value, dict):
-        return {key: server_paths_removed(item, root) for key, item in value.items()}
+        return {
+            (key.replace(prefix, "") if path_keys else key): server_paths_removed(
+                item, root, path_keys=path_keys
+            )
+            for key, item in value.items()
+        }
     return value
 
 
 def read_manifest(
-    path: Path, finished: set[str] | None = None, root: Path | None = None
+    path: Path,
+    finished: set[str] | None = None,
+    root: Path | None = None,
+    *,
+    path_keys: bool = False,
 ) -> dict[str, Any]:
     """Read a command manifest without the fields that only repeat inputs or hashes."""
     if not path.is_file():
@@ -429,7 +471,9 @@ def read_manifest(
     if finished is not None and manifest.get("status") not in finished:
         raise RunnerError("The runner did not finish")
     manifest = {key: value for key, value in manifest.items() if key not in MANIFEST_NOISE}
-    return server_paths_removed(manifest, root) if root is not None else manifest
+    return (
+        server_paths_removed(manifest, root, path_keys=path_keys) if root is not None else manifest
+    )
 
 
 def cell(name: str, value: str | None) -> object:
@@ -459,12 +503,12 @@ def read_table(path: Path) -> list[dict[str, object]]:
         ]
 
 
-def read_json(path: Path, root: Path | None = None) -> Any:
+def read_json(path: Path, root: Path | None = None, *, path_keys: bool = False) -> Any:
     """Read a JSON output file, with run-storage paths made relative when root is given."""
     if not path.is_file():
         raise RunnerError(f"The runner produced no {path.name}")
     value = json.loads(path.read_text(encoding="utf-8"))
-    return server_paths_removed(value, root) if root is not None else value
+    return server_paths_removed(value, root, path_keys=path_keys) if root is not None else value
 
 
 async def respond[Meta: Mapping[str, object]](

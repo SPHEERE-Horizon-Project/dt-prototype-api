@@ -12,11 +12,15 @@ from fastapi.responses import FileResponse, JSONResponse
 from .contract import openapi_spec
 from .core import Context, InputError, RunnerError, problem, valid_run_id
 from .tools import (
+    align,
     assessment,
+    building_facts,
     calculators,
     energy,
     footprints,
     inverse,
+    kpi,
+    measured_weather,
     pipeline,
     quantities,
     thermal,
@@ -35,6 +39,10 @@ TOOLS = (
     calculators,
     inverse,
     pipeline,
+    measured_weather,
+    align,
+    building_facts,
+    kpi,
 )
 
 

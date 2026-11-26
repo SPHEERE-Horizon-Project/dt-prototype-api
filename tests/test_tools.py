@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import subprocess
 import sys
 import threading
 import time
+from datetime import date
 from pathlib import Path
 from unittest.mock import Mock
 
 import jsonschema
 import pytest
+from dt_prototype.common.preprocessing.measured_weather import epw_to_measured
 from dt_prototype.Energy_carriers.config import EnergyConfig
 from fastapi.testclient import TestClient
 
@@ -107,6 +110,267 @@ def wait_for(client: TestClient, run_id: str, timeout: float = 300) -> dict:
 def client(tmp_path: Path):
     with TestClient(create_app(tmp_path)) as test_client:
         yield test_client
+
+
+def test_measured_weather_energy_alignment_and_kpis(client: TestClient) -> None:
+    project = example_project("Monthly", "measured_energy")
+    base = EXAMPLES / "ITA_Venezia-Tessera.161050_IGDG.epw"
+    year = project["inputs"]["calendar_year"]
+    weather_config = json.loads((CONFIGS / "measured_weather_template.json").read_text())
+    weather_config.update(year=year, max_gap_hours=0)
+    measured = epw_to_measured(base, year).to_csv(index=False).encode()
+    weather = client.post(
+        "/weather/from-measured",
+        files={
+            "config": json_part(weather_config),
+            "measured_csv": ("station.csv", measured),
+            "base_epw": file_part(base),
+        },
+    )
+    assert weather.status_code == 200, weather.text
+    weather_result = weather.json()
+    assert_contract("MeasuredWeatherResult", weather_result)
+    weather_id = weather_result["run_id"]
+    epw = client.get(f"/runs/{weather_id}/files/weather.epw")
+    assert epw.status_code == 200
+
+    request = energy_request(project)
+    request.pop("weather_epw")
+    request["weather_run_id"] = (None, weather_id)
+    energy = client.post("/runs/monthly/energy", files=request)
+    assert energy.status_code == 200, energy.text
+    energy_result = energy.json()
+    assert (
+        energy_result["manifest"]["input_hashes"]["weather_epw"]
+        == hashlib.sha256(epw.content).hexdigest()
+    )
+
+    facts = client.post(
+        "/building-facts",
+        files={"project": json_part(project), "weather_run_id": (None, weather_id)},
+    )
+    assert facts.status_code == 200, facts.text
+    facts_result = facts.json()
+    assert_contract("BuildingFactsResult", facts_result)
+    monthly = energy_result["energy_monthly"]
+    building = monthly[0]["building_id"]
+    area = next(
+        row["value"]
+        for row in facts_result["building_facts"]
+        if row["building_id"] == building
+        and row["zone_id"] is None
+        and row["fact_id"] == "net_conditioned_area_m2"
+    )
+    geometry = project["inputs"]["geometry"]
+    assert area == pytest.approx(sum(zone["net_floor_area_m2"] for zone in geometry["zones"]))
+
+    starts = [date.fromisoformat(f"{row['period_id']}-01") for row in monthly]
+    ends = [*starts[1:], date(year + 1, 1, 1)]
+    observations = "\n".join(
+        [
+            "series_id,interval_start,interval_end,energy_kWh",
+            *(
+                f"gas,{start},{end},{row['imported_natural_gas_kWh']}"
+                for start, end, row in zip(starts, ends, monthly, strict=True)
+            ),
+        ]
+    )
+    selection = {key: monthly[0][key] for key in ("model", "representation")}
+    alignment = client.post(
+        "/align",
+        files={
+            "energy_run_id": (None, energy_result["run_id"]),
+            "observations": ("meters.csv", observations.encode()),
+            "config": json_part(
+                {
+                    "schema_version": "1.0",
+                    "energy_run": selection,
+                    "measured": {
+                        "clock": weather_config["clock"],
+                        "series": {
+                            "gas": {
+                                "source_type": "measured",
+                                "source_id": "meter_fixture",
+                                "building_id": building,
+                                "carrier": "natural_gas",
+                                "meter_boundary_id": "natural_gas_import",
+                            },
+                        },
+                    },
+                }
+            ),
+        },
+    )
+    assert alignment.status_code == 200, alignment.text
+    aligned_result = alignment.json()
+    assert_contract("AlignmentResult", aligned_result)
+    assert len(aligned_result["aligned_monthly"]) == len(monthly)
+    assert all(row["aligned"] for row in aligned_result["aligned_monthly"])
+
+    settings = {
+        "schema_version": "1.0",
+        "select": ["E1:imported_carriers", "E11", "E2"],
+        "sources": {
+            "facts_run_id": facts_result["run_id"],
+            "alignments": [{"result_run_id": aligned_result["run_id"]}],
+            "energy_runs": [
+                {
+                    "result_run_id": energy_result["run_id"],
+                    "scenario_id": ENERGY["scenario_id"],
+                    "model": selection["model"],
+                    "representations": [selection["representation"]],
+                }
+            ],
+        },
+    }
+    kpi = client.post("/kpi", files={"settings": json_part(settings)})
+    assert kpi.status_code == 200, kpi.text
+    result = kpi.json()
+    assert_contract("KpiResult", result)
+    catalogue = result["report"]["catalogue"]
+    assert not Path(catalogue).is_absolute()
+    assert catalogue in result["report"]["source_hashes"]
+    values = {row["kpi_id"]: row["value"] for row in result["kpis"] if row["scope"] == "building"}
+    imported = sum(row["total_imported_carrier_kWh"] for row in monthly)
+    assert values["E1"] == pytest.approx(imported / area)
+    assert values["E11"] == pytest.approx(0)
+    assert any(
+        row["kpi_id"] == "E2" and row["outcome"] == "missing_stream" for row in result["coverage"]
+    )
+    assert client.get(f"/runs/{result['run_id']}").json()["result"] == result
+    assert client.get(f"/runs/{result['run_id']}/files/kpis.csv").status_code == 200
+
+
+def test_kpi_accepts_multiple_sensor_files_and_project_targets(client: TestClient) -> None:
+    project = example_project("Monthly", "sensor_project")
+    geometry = project["inputs"]["geometry"]
+    building = geometry["buildings"][0]["building_id"]
+    area = sum(zone["net_floor_area_m2"] for zone in geometry["zones"])
+    facts = client.post(
+        "/building-facts",
+        files={"project": json_part(project), "weather_epw": ("weather.epw", WEATHER)},
+    )
+    assert facts.status_code == 200, facts.text
+    comfort = {
+        "enabled": True,
+        "met": 1.2,
+        "clo": {"heating_season": 1.0, "cooling_season": 0.5},
+        "air_speed_m_s": 0.1,
+        "occupied": {"weekday": [8, 18], "weekend": None},
+        "pmv_band": [-0.3, 0.3],
+        "overheating_threshold_C": 26,
+        "heating_season": [288, 120],
+        "contract_band_C": [20, 26],
+    }
+    low, high = comfort["contract_band_C"]
+    temperatures = [low + (high - low) / 2, high + (high - low) / 2]
+    target = (
+        100 * sum(low <= temperature <= high for temperature in temperatures) / len(temperatures)
+    )
+    monday = date.fromisocalendar(project["inputs"]["calendar_year"], 1, 1)
+    start = comfort["occupied"]["weekday"][0]
+    timestamps = [f"{monday}T{hour:02}:00:00" for hour in range(start, start + len(temperatures))]
+
+    settings = {
+        "schema_version": "1.0",
+        "select": ["IEQ7"],
+        "sources": {"facts_run_id": facts.json()["run_id"]},
+        "comfort": comfort,
+    }
+    registry = ["series_id,building_id,zone_id,quantity,unit,timezone,file"]
+    uploads = []
+    for quantity, unit, values in [
+        ("air_temperature_C", "C", temperatures),
+        ("relative_humidity_pct", "%", [50] * len(timestamps)),
+    ]:
+        filename = f"{quantity}.csv"
+        registry.append(f"{quantity},{building},,{quantity},{unit},Etc/GMT-1,{filename}")
+        readings = "\n".join(
+            [
+                "time,value,quality",
+                *(f"{stamp},{value},ok" for stamp, value in zip(timestamps, values, strict=True)),
+            ]
+        )
+        uploads.append(("sensor_files", (filename, readings.encode())))
+    reference = f"building_id,net_conditioned_area_m2,source,note\n{building},{area},test,\n"
+    targets = (
+        "kpi_id,variant,scope,comparator,value,value_high,unit,source,note\n"
+        f"IEQ7,contract_fulfilment,building,>=,{target},,%,test,\n"
+    )
+    response = client.post(
+        "/kpi",
+        files=[
+            ("settings", json_part(settings)),
+            ("sensors", ("sensors.csv", "\n".join(registry).encode())),
+            ("reference_areas", ("reference_areas.csv", reference.encode())),
+            ("targets", ("targets.csv", targets.encode())),
+            *uploads,
+        ],
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert_contract("KpiResult", result)
+    assert result["kpis"], result["coverage"]
+    row = next(row for row in result["kpis"] if row["scope"] == "building")
+    assert row["value"] == pytest.approx(target)
+    assert row["target_met"] is True
+
+
+def test_kpi_resolves_sources_instead_of_using_paths_from_settings(client: TestClient) -> None:
+    settings = {
+        "schema_version": "1.0",
+        "sources": {"energy_runs": [{"results": "an_unbound_source"}]},
+    }
+    response = client.post("/kpi", files={"settings": json_part(settings)})
+    assert response.status_code == 422
+    assert response.json()["field"] == "settings.sources.energy_runs[0]"
+
+
+@pytest.mark.parametrize(
+    ("timezone", "station_csv"),
+    [("Unknown/Zone", b"time,temperature_C\n"), ("Etc/GMT-1", b"\xff")],
+)
+def test_measured_weather_rejects_invalid_inputs(client, timezone, station_csv):
+    config = json.loads((CONFIGS / "measured_weather_template.json").read_text())
+    config["clock"]["timezone"] = timezone
+    response = client.post(
+        "/weather/from-measured",
+        files={
+            "config": json_part(config),
+            "measured_csv": ("station.csv", station_csv),
+            "base_epw": ("base.epw", WEATHER),
+        },
+    )
+    assert response.status_code == 422, response.text
+
+
+def test_kpi_rejects_empty_reference_areas(client):
+    response = client.post(
+        "/kpi",
+        files={
+            "settings": json_part({"schema_version": "1.0"}),
+            "reference_areas": ("areas.csv", b"\n"),
+        },
+    )
+    assert response.status_code == 422, response.text
+
+
+def test_kpi_rejects_non_string_renewable_methods(client):
+    settings = {"schema_version": "1.0", "renewable_share": {"methods": [[]]}}
+    response = client.post("/kpi", files={"settings": json_part(settings)})
+    assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize(
+    "weather_parts",
+    [{}, {"weather_epw": ("weather.epw", WEATHER), "weather_run_id": (None, "generated")}],
+)
+def test_energy_requires_exactly_one_weather_source(client, weather_parts):
+    files = energy_request(example_project("Monthly", "energy"))
+    del files["weather_epw"]
+    response = client.post("/runs/monthly/energy", files={**files, **weather_parts})
+    assert response.status_code == 422, response.text
+    assert response.json()["code"] == "invalid_weather"
 
 
 @pytest.mark.parametrize("method", ["dynamic", "monthly", "simplified", "vbdd"])

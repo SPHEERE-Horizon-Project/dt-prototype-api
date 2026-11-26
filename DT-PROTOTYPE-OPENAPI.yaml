@@ -99,6 +99,8 @@ tags:
     description: Material amounts, life-cycle cost, impact and circularity.
   - name: Measured data
     description: Models learned from meter readings.
+  - name: KPIs
+    description: Building facts and performance indicators from completed runs and measured data.
   - name: Pipeline
     description: Several calculations in one background run.
   - name: Runs
@@ -244,6 +246,7 @@ paths:
         Converts heating, cooling and hot-water demand into equipment consumption,
         emissions and cost using the `energy` config. Includes rooftop solar.
         Every building needs an `energy.buildings` entry; if one fails, the run fails.
+        Send an EPW upload or the ID of a completed measured-weather run.
 
         `delivered_kWh` is equipment consumption before PV is applied;
         `grid_import_kWh` is purchased electricity. Dynamic runs match PV and demand
@@ -304,6 +307,123 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationReport"
+        "409":
+          $ref: "#/components/responses/DuplicateRun"
+        "422":
+          $ref: "#/components/responses/InvalidInput"
+        "500":
+          $ref: "#/components/responses/RunnerFailed"
+        "503":
+          $ref: "#/components/responses/ToolDisabled"
+        "504":
+          $ref: "#/components/responses/RunnerTimeout"
+  /weather/from-measured:
+    post:
+      tags: [Measured data]
+      operationId: convertMeasuredWeather
+      summary: Create an EPW from hourly station readings
+      description: |
+        Converts readings for one calendar year using the supplied base EPW for
+        site information and weather fields the station does not measure. The
+        report describes gap filling and solar timing. Download `weather.epw`
+        from the run files or reuse the run with `weather_run_id`.
+      requestBody:
+        $ref: "#/components/requestBodies/MeasuredWeather"
+      responses:
+        "200":
+          description: The EPW and weather report are ready.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeasuredWeatherResult"
+        "409":
+          $ref: "#/components/responses/DuplicateRun"
+        "422":
+          $ref: "#/components/responses/InvalidInput"
+        "500":
+          $ref: "#/components/responses/RunnerFailed"
+        "503":
+          $ref: "#/components/responses/ToolDisabled"
+        "504":
+          $ref: "#/components/responses/RunnerTimeout"
+  /align:
+    post:
+      tags: [Measured data]
+      operationId: alignEnergyWithMeters
+      summary: Align a simulation run with meter readings by month
+      description: |
+        Takes a completed energy run and aligns its monthly energy totals with
+        meter readings for the same building, carrier and meter boundary.
+        Split any reading interval that crosses a month boundary before upload.
+        The output `aligned_monthly.csv` can be used by `/kpi`.
+      requestBody:
+        $ref: "#/components/requestBodies/Align"
+      responses:
+        "200":
+          description: The alignment report and rows are ready.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlignmentResult"
+        "409":
+          $ref: "#/components/responses/DuplicateRun"
+        "422":
+          $ref: "#/components/responses/InvalidInput"
+        "500":
+          $ref: "#/components/responses/RunnerFailed"
+        "503":
+          $ref: "#/components/responses/ToolDisabled"
+        "504":
+          $ref: "#/components/responses/RunnerTimeout"
+  /building-facts:
+    post:
+      tags: [KPIs]
+      operationId: runBuildingFacts
+      summary: Get floor areas and thermal envelope properties
+      description: |
+        Uses the simulation's project inputs to calculate conditioned floor area,
+        envelope surface areas, U-values and conductance for buildings and zones.
+        Use the same project geometry for a building-facts run and its energy run
+        if they will be supplied together to `/kpi`.
+      requestBody:
+        $ref: "#/components/requestBodies/BuildingFacts"
+      responses:
+        "200":
+          description: The rows in building_facts.csv.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildingFactsResult"
+        "409":
+          $ref: "#/components/responses/DuplicateRun"
+        "422":
+          $ref: "#/components/responses/InvalidInput"
+        "500":
+          $ref: "#/components/responses/RunnerFailed"
+        "503":
+          $ref: "#/components/responses/ToolDisabled"
+        "504":
+          $ref: "#/components/responses/RunnerTimeout"
+  /kpi:
+    post:
+      tags: [KPIs]
+      operationId: runKpis
+      summary: Calculate KPIs using the bundled SPHEERE catalogue
+      description: |
+        Calculates selected KPIs using completed runs and uploaded data. Each
+        catalogue variant has a row in `coverage.csv`, including variants that
+        need additional inputs. KPI values are in `kpis.csv`. Use the same
+        DT Prototype engine version for a reference run and an alternative run.
+        Supply `targets` to check limits against the values.
+      requestBody:
+        $ref: "#/components/requestBodies/Kpi"
+      responses:
+        "200":
+          description: KPI values and coverage from dt-kpi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KpiResult"
         "409":
           $ref: "#/components/responses/DuplicateRun"
         "422":
@@ -827,12 +947,15 @@ components:
               $ref: "#/components/examples/VbddRequest"
     EnergyRun:
       required: true
-      description: Project, weather file and energy config. Dynamic projects need `plants`, `latent` and `pv_battery` set to `false`; simplified ones need `comparison_mode` `seasonal_ahu`.
+      description: Project, one weather source and energy config. Dynamic projects need `plants`, `latent` and `pv_battery` set to `false`; simplified ones need `comparison_mode` `seasonal_ahu`.
       content:
         multipart/form-data:
           schema:
             type: object
-            required: [project, weather_epw, energy]
+            required: [project, energy]
+            oneOf:
+              - required: [weather_epw]
+              - required: [weather_run_id]
             properties:
               project:
                 description: The project, as for `/runs/{method}`.
@@ -843,6 +966,8 @@ components:
                   - $ref: "#/components/schemas/VbddProject"
               weather_epw:
                 $ref: "#/components/schemas/EpwFile"
+              weather_run_id:
+                $ref: "#/components/schemas/WeatherRunReference"
               energy:
                 $ref: "#/components/schemas/EnergyConfig"
           encoding:
@@ -853,6 +978,125 @@ components:
           examples:
             EnergyRequest:
               $ref: "#/components/examples/EnergyRequest"
+    MeasuredWeather:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [config, measured_csv, base_epw]
+            properties:
+              run_id:
+                $ref: "#/components/schemas/OptionalRunId"
+              config:
+                $ref: "#/components/schemas/MeasuredWeatherConfig"
+              measured_csv:
+                type: string
+                format: binary
+                description: |
+                  Hourly CSV with `time`, `temperature_C`, `relative_humidity_pct`,
+                  `ghi_Wm2` and `wind_speed_m_s`. Optional fields are `pressure_Pa`
+                  and both `dni_Wm2` and `dhi_Wm2` together.
+              base_epw:
+                $ref: "#/components/schemas/EpwFile"
+          encoding:
+            config:
+              contentType: application/json
+    Align:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [config, energy_run_id, observations]
+            properties:
+              run_id:
+                $ref: "#/components/schemas/OptionalRunId"
+              config:
+                $ref: "#/components/schemas/AlignmentConfig"
+              energy_run_id:
+                $ref: "#/components/schemas/EnergyRunReference"
+              observations:
+                type: string
+                format: binary
+                description: |
+                  Meter CSV with `series_id`, `interval_start`, `interval_end` and
+                  `energy_kWh`. The config clock applies to timestamps without offsets.
+          encoding:
+            config:
+              contentType: application/json
+    BuildingFacts:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [project]
+            oneOf:
+              - required: [weather_epw]
+              - required: [weather_run_id]
+            properties:
+              run_id:
+                $ref: "#/components/schemas/OptionalRunId"
+              project:
+                $ref: "#/components/schemas/ProjectToCheck"
+              weather_epw:
+                $ref: "#/components/schemas/EpwFile"
+              weather_run_id:
+                $ref: "#/components/schemas/WeatherRunReference"
+          encoding:
+            project:
+              contentType: application/json
+    Kpi:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [settings]
+            not:
+              required: [weather_epw, weather_run_id]
+            dependentRequired:
+              sensor_files: [sensors]
+            properties:
+              run_id:
+                $ref: "#/components/schemas/OptionalRunId"
+              settings:
+                $ref: "#/components/schemas/KpiSettings"
+              reference_areas:
+                type: string
+                format: binary
+                description: CSV with `building_id`, `net_conditioned_area_m2`, `source` and `note`.
+              recorded:
+                type: string
+                format: binary
+                description: Recorded values CSV in the DT Prototype KPI input format.
+              targets:
+                type: string
+                format: binary
+                description: |
+                  Project thresholds CSV with `kpi_id`, `variant`, `scope`, `comparator`,
+                  `value`, `value_high`, `unit`, `source` and `note`.
+              sensors:
+                type: string
+                format: binary
+                description: |
+                  Sensor registry CSV with `series_id`, `building_id`, `zone_id`,
+                  `quantity`, `unit`, `timezone` and `file`. Each `file` names an upload
+                  in `sensor_files`.
+              sensor_files:
+                type: array
+                description: One `sensor_files` multipart part per sensor CSV. Columns are `time`, `value` and `quality`.
+                items:
+                  type: string
+                  format: binary
+              weather_epw:
+                $ref: "#/components/schemas/EpwFile"
+              weather_run_id:
+                $ref: "#/components/schemas/WeatherRunReference"
+          encoding:
+            settings:
+              contentType: application/json
     Validate:
       required: true
       description: What to check (`kind`) and the parts that kind needs.
@@ -1385,6 +1629,364 @@ components:
         EPW weather file with 8,760 hourly records in order, covering a non-leap year.
         Missing values are not filled in. `calendar_year` sets the schedule weekdays.
         A typical-year EPW file may combine weather records from different years.
+    WeatherRunReference:
+      type: string
+      description: "`run_id` of a completed `/weather/from-measured` run. Uses its `weather.epw`."
+    MeasuredWeatherConfig:
+      type: object
+      required: [schema_version, year, clock, max_gap_hours]
+      properties:
+        schema_version:
+          type: string
+          const: "1.0"
+          description: Version of the measured-weather settings format.
+        description:
+          type: string
+          description: Optional note on the weather source.
+        year:
+          type: integer
+          description: Calendar year to extract from the station readings.
+        clock:
+          $ref: "#/components/schemas/MeasuredClock"
+        max_gap_hours:
+          type: integer
+          minimum: 0
+          description: Longest missing block that can be filled by interpolation. The full year must be covered.
+        timestamp_convention:
+          type: string
+          enum: [interval_start, interval_end, instantaneous]
+          default: interval_end
+          description: Time that each reading represents within its interval.
+        time_shift_min:
+          type: integer
+          default: 0
+          description: Extra shift applied before mapping readings to EPW hours.
+        irradiance:
+          type: object
+          description: Erbs split settings applied when direct and diffuse readings are missing.
+          properties:
+            split_model:
+              type: string
+              const: erbs
+              description: Model used to split global irradiance into direct and diffuse parts.
+            min_sun_elevation_deg:
+              type: number
+              description: Solar elevation below which all global irradiance is treated as diffuse.
+            max_clearness_index:
+              type: number
+              description: Maximum clearness index used by the split model.
+    MeasuredClock:
+      type: object
+      required: [convention, timezone]
+      properties:
+        convention:
+          type: string
+          enum: [civil, standard, utc]
+          description: Clock convention for readings with no UTC offset.
+        timezone:
+          type: string
+          description: IANA time zone for a civil clock, or a fixed-offset zone for standard time or UTC.
+          example: Etc/GMT-1
+    AlignmentConfig:
+      type: object
+      required: [schema_version, energy_run, measured]
+      properties:
+        schema_version:
+          type: string
+          const: "1.0"
+          description: Version of the alignment settings format.
+        alignment_id:
+          type: string
+          description: Label for the aligned data. Defaults to this API run's ID.
+        description:
+          type: string
+          description: Optional note on the comparison.
+        energy_run:
+          type: object
+          description: Model and representation selected from the energy run.
+          required: [model, representation]
+          properties:
+            model:
+              type: string
+              description: Model as named in the energy run's output, such as Monthly_SS.
+            representation:
+              type: string
+              description: Building representation in the energy run, such as native_single_zone.
+        measured:
+          type: object
+          description: Clock and meter boundary for each series in observations.
+          required: [clock, series]
+          properties:
+            clock:
+              $ref: "#/components/schemas/MeasuredClock"
+            series:
+              type: object
+              description: Identifies each meter series by its series_id from the observations CSV.
+              additionalProperties:
+                type: object
+                required: [source_type, source_id, building_id, carrier, meter_boundary_id]
+                properties:
+                  source_type:
+                    type: string
+                    description: Measured or simulated, using the DT Prototype series format.
+                  source_id:
+                    type: string
+                    description: Identifier of the meter data source.
+                  building_id:
+                    type: string
+                    description: Building identifier in the energy run.
+                  carrier:
+                    type: string
+                    description: Energy carrier measured by the meter.
+                  meter_boundary_id:
+                    type: string
+                    description: Meter boundary such as electricity_grid_import or natural_gas_import.
+                  simulated_column:
+                    type: string
+                    description: Energy table column, if supplied. It must use the same meter boundary.
+    KpiSettings:
+      type: object
+      required: [schema_version]
+      description: |
+        DT Prototype KPI settings with API run references and uploads in place of file paths.
+        The bundled catalogue supplies the KPI definitions.
+      properties:
+        schema_version:
+          type: string
+          const: "1.0"
+          description: Version of the KPI settings format.
+        settings_id:
+          type: string
+          description: Label for the settings. Defaults to this API run's ID.
+        description:
+          type: string
+          description: Optional note on the KPI calculation.
+        select:
+          default: all
+          oneOf:
+            - const: all
+            - type: array
+              minItems: 1
+              items:
+                type: string
+          description: Select all catalogue entries, KPI codes such as E1, or code and variant pairs such as E1:imported_carriers.
+        area_basis:
+          const: net_conditioned_area_m2
+          default: net_conditioned_area_m2
+          description: Floor area used by intensity KPIs.
+        sources:
+          $ref: "#/components/schemas/KpiSources"
+        comfort:
+          type: [object, "null"]
+          description: |
+            DT Prototype comfort settings. Provide building facts for comfort
+            calculations and an EPW using the multipart weather fields if needed.
+        renewable_share:
+          type: [object, "null"]
+          description: DT Prototype renewable-share methods and options.
+        mv:
+          type: [object, "null"]
+          description: DT Prototype measurement and verification settings.
+        carbon_price_per_kgCO2e:
+          type: [number, "null"]
+          minimum: 0
+          description: Price of one kilogram of CO₂ equivalent, in the energy run's currency.
+    KpiSources:
+      type: object
+      properties:
+        facts_run_id:
+          type: string
+          description: Completed building-facts run. A reference_areas upload can supply an area directly.
+        energy_runs:
+          type: array
+          description: Energy results selected for the calculation.
+          items:
+            allOf:
+              - $ref: "#/components/schemas/KpiRunSelection"
+              - type: object
+                required: [scenario_id, model, representations]
+                properties:
+                  result_run_id:
+                    $ref: "#/components/schemas/EnergyRunReference"
+                  scenario_id:
+                    type: string
+                    description: Label for the scenario in KPI results.
+                  sample_id:
+                    type: string
+                    description: Optional sample label shared by paired scenarios.
+                  model:
+                    type: string
+                    description: Model as named in the energy run's output.
+                  representations:
+                    type: array
+                    minItems: 1
+                    description: Building representations to read from the energy run.
+                    items:
+                      type: string
+        pairs:
+          type: array
+          description: Reference and alternative energy runs, by their logical run IDs from energy_runs.
+          items:
+            type: object
+            required: [baseline, alternative]
+            properties:
+              baseline:
+                type: string
+                description: Logical ID of the reference run.
+              alternative:
+                type: string
+                description: Logical ID of the alternative run.
+        inverse_runs:
+          type: array
+          description: Inverse run results for meter-based KPIs.
+          items:
+            allOf:
+              - $ref: "#/components/schemas/KpiRunSelection"
+              - type: object
+                required: [role]
+                properties:
+                  result_run_id:
+                    $ref: "#/components/schemas/InverseRunReference"
+                  role:
+                    type: string
+                    enum: [fit, reporting, normalisation]
+                    description: How this inverse run is used by the KPI calculation.
+                  baseline:
+                    type: string
+                    description: Logical run ID of the fit run for reporting or normalisation.
+        alignments:
+          type: array
+          description: Monthly alignment results for performance-gap KPIs.
+          items:
+            allOf:
+              - $ref: "#/components/schemas/KpiRunSelection"
+              - type: object
+                properties:
+                  result_run_id:
+                    type: string
+                    description: Completed align run.
+        assessment:
+          type: object
+          description: Assessment results for asset and life-cycle KPIs.
+          required: [result_run_id, assessment_id, scenario_id]
+          properties:
+            result_run_id:
+              type: string
+              description: Completed assessment run.
+            assessment_id:
+              type: string
+              description: Identifier of the assessment in KPI results.
+            scenario_id:
+              type: string
+              description: Label of the assessed scenario.
+            operation_run:
+              type: string
+              description: Logical energy run ID for the operating part of life-cycle CO₂.
+    KpiRunSelection:
+      type: object
+      required: [result_run_id]
+      properties:
+        result_run_id:
+          type: string
+          description: API run ID to read.
+        run_id:
+          type: string
+          description: Logical ID for this selection, used by pairs or links. Defaults to result_run_id.
+    MeasuredWeatherResult:
+      type: object
+      required: [run_id, manifest, report]
+      properties:
+        run_id:
+          $ref: "#/components/schemas/RunId"
+        manifest:
+          type: object
+          description: Conversion provenance and output file hashes.
+        report:
+          type: object
+          description: Station conversion report containing coverage, interpolation and solar timing.
+    AlignmentResult:
+      type: object
+      required: [run_id, manifest, aligned_monthly]
+      properties:
+        run_id:
+          $ref: "#/components/schemas/RunId"
+        manifest:
+          type: object
+          description: Alignment provenance and coverage information.
+        aligned_monthly:
+          type: array
+          description: Rows of aligned_monthly.csv.
+          items:
+            type: object
+            description: Monthly simulation and meter values for one meter boundary and their coverage.
+    BuildingFactsResult:
+      type: object
+      required: [run_id, manifest, building_facts]
+      properties:
+        run_id:
+          $ref: "#/components/schemas/RunId"
+        manifest:
+          type: object
+          description: Building-facts provenance and output file hashes.
+        building_facts:
+          type: array
+          description: Rows of building_facts.csv.
+          items:
+            type: object
+            required: [building_id, zone_id, fact_id, value, unit, source]
+            properties:
+              building_id:
+                type: string
+                description: Building identifier from the project.
+              zone_id:
+                type: [string, "null"]
+                description: Null for building-level facts.
+              fact_id:
+                type: string
+                description: Property reported, such as net_conditioned_area_m2.
+              value:
+                type: number
+                description: Calculated value of the property.
+              unit:
+                type: [string, "null"]
+                description: Unit of the property, if applicable.
+              source:
+                type: string
+                description: How the property was obtained from the project inputs.
+    KpiResult:
+      type: object
+      required: [run_id, report, kpis, coverage]
+      properties:
+        run_id:
+          $ref: "#/components/schemas/RunId"
+        report:
+          type: object
+          description: Postprocessing report with the number of rows, source hashes and coverage counts.
+        kpis:
+          type: array
+          description: Rows of kpis.csv.
+          items:
+            type: object
+            description: A calculated or recorded value with the KPI code, variant, scope, unit and status.
+        coverage:
+          type: array
+          description: Rows of coverage.csv, one per catalogue variant.
+          items:
+            type: object
+            required: [kpi_id, variant, outcome, reason]
+            properties:
+              kpi_id:
+                type: string
+                description: Identifier in the SPHEERE KPI catalogue.
+              variant:
+                type: string
+                description: Definition applied for this KPI.
+              outcome:
+                type: string
+                description: Result such as computed, missing_stream or not_selected.
+              reason:
+                type: [string, "null"]
+                description: Details of the outcome, if present.
     CommonProject:
       type: object
       description: |

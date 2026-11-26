@@ -9,7 +9,28 @@ from dt_prototype.common.preprocessing.building_input import DistrictInput
 from dt_prototype.common.project import ProjectInputs
 
 from .contract import openapi_spec, validate_project
-from .core import RUN_ID_MESSAGE, InputError, valid_run_id, write_json
+from .core import RUN_ID_MESSAGE, Context, InputError, Part, RequestValues, valid_run_id, write_json
+
+WEATHER_PARTS = {
+    "weather_epw": Part("file", required=False),
+    "weather_run_id": Part("text", required=False),
+}
+
+
+def resolve_weather(context: Context, values: RequestValues) -> bytes:
+    """Read an EPW upload or the output of a completed measured-weather run."""
+    uploaded = "weather_epw" in values
+    referenced = "weather_run_id" in values
+    if uploaded == referenced:
+        raise InputError("Send exactly one of weather_epw and weather_run_id", "weather_epw")
+    if uploaded:
+        return values["weather_epw"]
+    earlier = context.completed(values["weather_run_id"], {"measured_weather"}, "weather_run_id")
+    path = earlier.results / "weather.epw"
+    if not path.is_file():
+        raise InputError("The measured-weather run has no weather.epw file", "weather_run_id")
+    return path.read_bytes()
+
 
 # Public method names and the DT Prototype CLI engine each one runs.
 CLI_ENGINES = {
