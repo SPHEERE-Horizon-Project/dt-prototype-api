@@ -120,6 +120,31 @@
         "initial_specific_humidity": {
           "type": "number",
           "minimum": 0
+        },
+        "moisture": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "humidification": {
+              "type": "boolean"
+            },
+            "dehumidification": {
+              "type": "boolean"
+            },
+            "seasonal": {
+              "type": "boolean"
+            },
+            "method": {
+              "enum": [
+                "profile",
+                "monthly_mean"
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -177,11 +202,54 @@
             "null"
           ],
           "maximum": 0
+        },
+        "ideal_load_convective_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [
         "model"
       ],
+      "additionalProperties": false
+    },
+    "shading": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "off",
+            "supplied",
+            "detailed"
+          ]
+        },
+        "factors_file": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sample_spacing_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_samples_axis": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "simulate",
+              "obstacle",
+              "ignore"
+            ]
+          }
+        }
+      },
+      "required": [],
       "additionalProperties": false
     },
     "simplified": {

@@ -1,0 +1,14 @@
+case_id,description,mass,windows,control,infiltration,internal_gains,night_vent,radiative,source
+600,Base case low mass,light,south,deadband,yes,yes,no,standard,5.2.1
+620,East/west window orientation low mass,light,east_west,deadband,yes,yes,no,standard,5.2.2.1.2
+640,Thermostat setback low mass,light,south,setback,yes,yes,no,standard,5.2.2.1.4
+650,Night ventilation low mass,light,south,night_vent,yes,yes,yes,standard,5.2.2.1.5
+900,Base case high mass,heavy,south,deadband,yes,yes,no,standard,5.2.2.2.1
+920,East/west window orientation high mass,heavy,east_west,deadband,yes,yes,no,standard,5.2.2.2.3
+940,Thermostat setback high mass,heavy,south,setback,yes,yes,no,standard,5.2.2.2.5
+950,Night ventilation high mass,heavy,south,night_vent,yes,yes,yes,standard,5.2.2.2.6
+195,Solid conduction low mass,light,none,bang_bang_20,no,no,no,case_195,5.2.3.5
+600FF,Free float low mass,light,south,free_float,yes,yes,no,standard,5.2.2.3.1
+650FF,Free float night ventilation low mass,light,south,free_float,yes,yes,yes,standard,5.2.2.3.2
+900FF,Free float high mass,heavy,south,free_float,yes,yes,no,standard,5.2.2.3.3
+950FF,Free float night ventilation high mass,heavy,south,free_float,yes,yes,yes,standard,5.2.2.3.4

@@ -167,7 +167,7 @@ class DistrictInput:
     Returned by :func:`preprocess_geometries`, :func:`preprocess_district` or
     :func:`preprocess_tabular_district`.
     Run a pre-flight reference check with
-    ``dt_prototype.dynamic_rc.validation.validate_district`` before simulating.
+    ``dt_prototype.Dynamic_RC.validation.validate_district`` before simulating.
     """
 
     weather: WeatherData
@@ -175,6 +175,7 @@ class DistrictInput:
     # HVAC system template database ("s1".."s39" → parameters), consumed by
     # the simulation runner when resolving configured system names
     system_templates: dict | None = None
+    shading_report: dict = field(default_factory=dict)
 
     @property
     def building_names(self) -> list[str]:
@@ -261,6 +262,7 @@ def preprocess_geometries(
     year: int = 2023,
     time_steps_per_hour: int = 1,
     azimuth_subdivisions: int = 8,
+    shading: dict | None = None,
 ) -> DistrictInput:
     """Core preprocessing pipeline over already-built geometries
     (FR-05..FR-08).
@@ -313,6 +315,8 @@ def preprocess_geometries(
         time_steps_per_hour=time_steps_per_hour,
         azimuth_subdivisions=azimuth_subdivisions,
     )
+    from .shading import prepare_shading, monthly_shading
+    geometries, shading_report = prepare_shading(geometries, weather, shading)
     archetypes = load_envelope_archetypes(archetypes_path)
     schedules = load_end_use_schedules(
         schedules_path, year=year, time_steps_per_hour=time_steps_per_hour
@@ -329,12 +333,14 @@ def preprocess_geometries(
         weather.to_csv(output_dir / "weather.csv")
         for b in buildings:
             b.to_json(output_dir / "buildings" / f"{b.name}.json")
+        (output_dir / "shading.json").write_text(json.dumps(shading_report, indent=2), encoding="utf-8")
+        monthly_shading(buildings, weather).to_csv(output_dir / "shading_monthly.csv", index=False)
         if templates is not None:
             (output_dir / "system_templates.json").write_text(
                 json.dumps(templates, indent=2), encoding="utf-8"
             )
 
-    return DistrictInput(weather=weather, buildings=buildings, system_templates=templates)
+    return DistrictInput(weather=weather, buildings=buildings, system_templates=templates, shading_report=shading_report)
 
 
 def preprocess_district(
@@ -347,6 +353,7 @@ def preprocess_district(
     year: int = 2023,
     time_steps_per_hour: int = 1,
     azimuth_subdivisions: int = 8,
+    shading: dict | None = None,
 ) -> DistrictInput:
     """GeoJSON route of the preprocessing pipeline: parse the district file,
     then delegate to :func:`preprocess_geometries` (FR-05..FR-08, FR-06).
@@ -365,6 +372,7 @@ def preprocess_district(
     """
     return preprocess_geometries(
         load_district_geojson(geojson_path),
+        shading=shading,
         epw_path=epw_path,
         archetypes_path=archetypes_path,
         schedules_path=schedules_path,
@@ -386,11 +394,15 @@ def preprocess_tabular_district(
     year: int = 2023,
     time_steps_per_hour: int = 1,
     azimuth_subdivisions: int = 8,
+    shading: dict | None = None,
 ) -> DistrictInput:
     """Tabular route using normalized building, zone and surface CSV files."""
 
+    if (shading or {}).get("mode") == "detailed":
+        raise ValueError("Detailed shading is unavailable for tabular inputs; use off or supplied")
     return preprocess_geometries(
         load_district_tables(geometry_directory),
+        shading=shading,
         epw_path=epw_path,
         archetypes_path=archetypes_path,
         schedules_path=schedules_path,

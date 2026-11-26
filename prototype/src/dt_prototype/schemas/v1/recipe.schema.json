@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dt-prototype:input:v1:recipe",
+  "title": "DT Prototype recipe contract v1",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "recipe_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "type": {
+                "const": "facts"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "config": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "config"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "type": {
+                "const": "weather"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "config": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "config"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "type": {
+                "const": "energy"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "config": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              },
+              "energy_config": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              },
+              "engine": {
+                "enum": [
+                  "all",
+                  "Dynamic_RC",
+                  "Monthly_SS",
+                  "Monthly_SS_simplified",
+                  "Monthly_SS_VBDD"
+                ]
+              },
+              "model": {
+                "enum": [
+                  "5R1C",
+                  "7R2C"
+                ]
+              },
+              "diagnostics": {
+                "enum": [
+                  "full",
+                  "core"
+                ]
+              },
+              "bind": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.([A-Za-z_][A-Za-z0-9_]*|[0-9]+))*$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "config",
+              "energy_config"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "type": {
+                "const": "pipeline"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "config": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "config"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "type": {
+                "const": "inverse"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "config": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              },
+              "bind": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.([A-Za-z_][A-Za-z0-9_]*|[0-9]+))*$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "config"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "type": {
+                "const": "calibrate"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "config": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              },
+              "bind": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.([A-Za-z_][A-Za-z0-9_]*|[0-9]+))*$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "config"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "type": {
+                "const": "align"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "config": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              },
+              "bind": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.([A-Za-z_][A-Za-z0-9_]*|[0-9]+))*$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "config"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "type": {
+                "const": "kpi"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "settings": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[^@]"
+              },
+              "bind": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.([A-Za-z_][A-Za-z0-9_]*|[0-9]+))*$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "settings"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "recipe_id",
+    "stages"
+  ],
+  "additionalProperties": false
+}

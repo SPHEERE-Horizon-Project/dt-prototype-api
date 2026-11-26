@@ -368,7 +368,7 @@ paths:
 
         Input examples: `prototype/configs/asset_quantities_example.json`,
         `prototype/configs/asset_quantities_direct_example.json` or
-        `prototype/data/examples/asset_quantity_inputs.xlsx`.
+        `prototype/data/examples/Asset_quantity_inputs.xlsx`.
         Use `prototype/configs/asset_catalogue.json` for `catalogue`.
       requestBody:
         $ref: "#/components/requestBodies/Quantities"
@@ -401,7 +401,7 @@ paths:
         are not included. Result keys retain the source spreadsheet's cell names,
         such as `T560_global_cost_eur`.
 
-        Example `case`: `prototype/to_be_integrated/lcc/benchmark_case.json`.
+        Example `case`: `prototype/standalone/LCC/benchmark_case.json`.
       requestBody:
         $ref: "#/components/requestBodies/Lcc"
       responses:
@@ -435,7 +435,7 @@ paths:
         Fuel-fired hot water returns `422` because the source spreadsheet's formula
         is incorrect for that case.
 
-        Example `case`: `prototype/to_be_integrated/lca/benchmark_case.json`.
+        Example `case`: `prototype/standalone/LCA/benchmark_case.json`.
       requestBody:
         $ref: "#/components/requestBodies/Lca"
       responses:
@@ -467,8 +467,8 @@ paths:
         building scores.
 
         Send `case` with the matching `mode`. Examples:
-        `prototype/to_be_integrated/circularity/component_case.json` or
-        `prototype/to_be_integrated/circularity/building_case.json`.
+        `prototype/standalone/Circularity/component_case.json` or
+        `prototype/standalone/Circularity/building_case.json`.
       requestBody:
         $ref: "#/components/requestBodies/Circularity"
       responses:
@@ -541,7 +541,7 @@ paths:
         Send only the source reference listed; conflicting or mismatched references
         return `422`. The API replaces file paths in `config`.
 
-        `5p_monthly` is always available. `opendsm_billing` and `opendsm_hourly`
+        `5p_monthly` is always available. `opendsm_billing`, `opendsm_daily` and `opendsm_hourly`
         require OpenDSM and return `202`; poll for completion. Execution limits
         exclude preparation and queue time: 40 minutes for the inverse process
         (server setting `DT_API_TIMEOUT_INVERSE`), and 30 minutes per OpenDSM worker

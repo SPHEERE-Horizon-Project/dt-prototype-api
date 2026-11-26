@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dt-prototype"
-version = "0.5.1"
+version = "0.7.0"
 description = "Dynamic_RC, Monthly_SS, Monthly_SS_simplified, Monthly_SS_VBDD and Energy_carriers building model components"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,36 +14,54 @@ license = {text = "See LICENSE and THIRD_PARTY_NOTICES.md"}
 [project.optional-dependencies]
 dev = ["pytest", "openpyxl"]
 quantity-inputs = ["openpyxl"]
+asset-inputs = ["openpyxl"]
+kpi-inputs = ["openpyxl"]
 
 [project.scripts]
 dt-prototype = "dt_prototype.cli:main"
 dt-dynamic-rc = "dt_prototype.cli:dynamic_rc_main"
 dt-monthly-ss = "dt_prototype.cli:monthly_ss_main"
 dt-monthly-ss-simplified = "dt_prototype.cli:monthly_ss_simplified_main"
-dt-monthly-ss-vbdd = "dt_prototype.monthly_ss_vbdd.cli:main"
-dt-energy-carriers = "dt_prototype.energy_carriers.cli:main"
-dt-assessment = "dt_prototype.assessment.cli:main"
-dt-asset-quantities = "dt_prototype.assessment.quantity_cli:main"
+dt-monthly-ss-vbdd = "dt_prototype.Monthly_SS_VBDD.cli:main"
+dt-energy-carriers = "dt_prototype.Energy_carriers.cli:main"
+dt-assessment = "dt_prototype.Assessment.cli:main"
+dt-asset-quantities = "dt_prototype.Assessment.quantity_cli:main"
+dt-asset-characterisation = "dt_prototype.Assessment.characterisation_cli:main"
 
 dt-pipeline = "dt_prototype.pipeline:main"
+dt-prepare = "dt_prototype.preparation:main"
+dt-study = "dt_prototype.study:main"
 
-dt-inverse-models = "dt_prototype.inverse_models.cli:main"
+dt-building-facts = "dt_prototype.common.building_facts:main"
+dt-kpi = "dt_prototype.postprocessing.cli:main"
+dt-kpi-inputs = "dt_prototype.postprocessing.workbook:main"
+dt-methods = "dt_prototype.common.solvers:main"
+dt-recipe = "dt_prototype.recipe:main"
+dt-weather-from-measured = "dt_prototype.common.preprocessing.measured_weather:main"
+dt-align = "dt_prototype.postprocessing.alignment:main"
+dt-calibrate = "dt_prototype.calibration:main"
+dt-project-workbook = "dt_prototype.project_workbook:main"
+dt-inverse-models = "dt_prototype.Inverse_models.cli:main"
 dt-preflight = "dt_prototype.validation:main"
-dt-validate-measured = "dt_prototype.inverse_models.acceptance:main"
+dt-validate-measured = "dt_prototype.Inverse_models.acceptance:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
 "dt_prototype" = ["schemas/v1/*.json"]
-"dt_prototype.monthly_ss_simplified.model3" = [
+"dt_prototype.Monthly_SS_simplified.model3" = [
   "*.md",
   "example_data/*.csv",
   "reference_outputs/*.csv",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "to_be_integrated/lcc/tests", "to_be_integrated/lca/tests", "to_be_integrated/circularity/tests"]
+testpaths = ["tests", "standalone/LCC/tests", "standalone/LCA/tests", "standalone/Circularity/tests"]
 pythonpath = ["src", "."]
 addopts = "--import-mode=importlib"
-markers = ["opendsm: requires the isolated OpenDSM runtime; mandatory in full release validation"]
+markers = [
+  "opendsm: requires the isolated OpenDSM runtime; mandatory in full release validation",
+  "bestest: needs the DRYCOLD weather file of ASHRAE 140 (DT_BESTEST_WEATHER) and fails without it; deselect with -m 'not bestest' where the file is absent",
+  "bestest_full: annual simulation of the whole ASHRAE 140 BESTEST matrix (3 to 7 minutes); select with -m bestest_full",
+]

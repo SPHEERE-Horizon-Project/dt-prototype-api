@@ -16,7 +16,7 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parents[1]
 for module in ("LCC", "LCA", "Circularity"):
-    sys.path.insert(0, str(ROOT / "to_be_integrated" / module.lower() / "src"))
+    sys.path.insert(0, str(ROOT / "standalone" / module / "src"))
 
 from lcc.model import calculate_lcc
 from lca.model import calculate_lca
@@ -26,7 +26,7 @@ from circularity.model import aggregate_building_mci, calculate_component_mci
 def verify() -> dict:
     report = {"status": "passed", "modules": {}, "workbook_engine": "saved cached values; no native Excel automation"}
     for module, calculate in (("LCC", calculate_lcc), ("LCA", calculate_lca)):
-        folder = ROOT / "to_be_integrated" / module.lower()
+        folder = ROOT / "standalone" / module
         source = folder / "benchmark_case.json"
         case = json.loads(source.read_text(encoding="utf-8"))
         result = calculate(case)
@@ -38,7 +38,7 @@ def verify() -> dict:
                 raise AssertionError(f"{module}: {cell} differs from source benchmark")
             maximum = max(maximum, error)
 
-        workbook_path = folder / f"{module.lower()}_calculation.xlsx"
+        workbook_path = folder / f"{module}_calculation.xlsx"
         workbook = openpyxl.load_workbook(workbook_path, data_only=True, read_only=True)
         checks = 0
         for row in workbook["Check"].iter_rows(values_only=True):
@@ -61,7 +61,7 @@ def verify() -> dict:
             "workbook_sha256": hashlib.sha256(workbook_path.read_bytes()).hexdigest(),
         }
 
-    folder = ROOT / "to_be_integrated/circularity"
+    folder = ROOT / "standalone/Circularity"
     component = calculate_component_mci(json.loads((folder / "component_case.json").read_text(encoding="utf-8")))
     building = aggregate_building_mci(json.loads((folder / "building_case.json").read_text(encoding="utf-8")))
     if abs(component["materials"][0]["mci"] - 0.775) > 1e-12 or abs(building["building"]["mci"] - 0.49675) > 1e-12:
@@ -69,7 +69,7 @@ def verify() -> dict:
     report["modules"]["Circularity"] = {"material_example_mci": 0.775, "building_example_mci": 0.49675}
     report["code_hashes"] = {
         str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for directory in (ROOT / "src/dt_prototype/assessment", ROOT / "to_be_integrated")
+        for directory in (ROOT / "src/dt_prototype/Assessment", ROOT / "standalone")
         for path in sorted(directory.rglob("*.py"))
     }
     return report

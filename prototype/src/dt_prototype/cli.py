@@ -11,24 +11,28 @@ import pandas as pd
 from dt_prototype import __version__
 from dt_prototype.common.project import ProjectInputs
 from dt_prototype.common.output_paths import output_component
+from dt_prototype.common.solvers import COMMON_CLI_ENGINES, RC_MODELS, DIAGNOSTICS
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog='DT-Prototype')
-    parser.add_argument('engine',choices=['Dynamic_RC','Monthly_SS','Monthly_SS_simplified'])
+    parser.add_argument('engine',choices=COMMON_CLI_ENGINES)
     parser.add_argument('--config',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
-    parser.add_argument('--model',choices=['5R1C','7R2C'])
+    parser.add_argument('--model',choices=RC_MODELS)
+    parser.add_argument('--diagnostics',choices=DIAGNOSTICS,default='full')
     parser.add_argument('--zone-mode',choices=['sum','collapsed','both'])
     parser.add_argument('--energy-config',type=Path,help='Apply the shared system/carrier and renewable layer')
     args=parser.parse_args(argv)
+    if not args.energy_config and args.diagnostics != 'full':
+        parser.error('--diagnostics core requires --energy-config')
     if args.model and args.engine != 'Dynamic_RC':
         parser.error('--model applies only to Dynamic_RC')
     if args.zone_mode and args.engine != 'Monthly_SS_simplified':
         parser.error('--zone-mode applies only to Monthly_SS_simplified')
     if args.energy_config:
-        from dt_prototype.energy_carriers.workflow import run_project
+        from dt_prototype.Energy_carriers.workflow import run_project
         zone_mode=args.zone_mode or ProjectInputs.load(args.config).configuration['simplified']['zone_mode']
-        run_project(args.config,args.energy_config,args.output,engine=args.engine,model=args.model,zone_mode=zone_mode)
+        run_project(args.config,args.energy_config,args.output,engine=args.engine,model=args.model,zone_mode=zone_mode,diagnostics=args.diagnostics)
         return
     project=ProjectInputs.load(args.config);out=args.output.resolve()
     if out.exists():raise FileExistsError(f'Refusing to overwrite {out}')
@@ -40,18 +44,27 @@ def main(argv=None):
     manifest=dict(name='DT-Prototype',version=__version__,engine=args.engine,status='running',timestamp_utc=datetime.now(timezone.utc).isoformat(),input_hashes=input_hashes,configuration=project.configuration,python=sys.version,dependencies={n:importlib.metadata.version(n) for n in ['numpy','pandas','matplotlib']},failed_buildings=[], building_outputs={})
     records=[]
     if args.engine=='Dynamic_RC':
-        from dt_prototype.dynamic_rc.simulation.config import SimulationConfig
-        from dt_prototype.dynamic_rc.simulation.runner import run_building
+        from dt_prototype.Dynamic_RC.simulation.config import SimulationConfig
+        from dt_prototype.Dynamic_RC.simulation.runner import run_building
         options=dict(project.configuration['dynamic'])
         if args.model:options['model']=args.model
         config=SimulationConfig(**operation,**options)
     else:
-        from dt_prototype.monthly_ss.simulation.config import SimulationConfig
+        from dt_prototype.Monthly_SS.simulation.config import SimulationConfig
         config=SimulationConfig(**operation)
         if args.engine=='Monthly_SS':
-            from dt_prototype.monthly_ss.run import run_building
+            from dt_prototype.Monthly_SS.run import run_building
     manifest['resolved_engine_config']=asdict(config)
+    if args.engine=='Dynamic_RC' and not config.plants:
+        # resolved split of the ideal loads (absent setting = the IdealLoad default)
+        from dt_prototype.Dynamic_RC.simulation.systems import IdealLoad
+        fraction=config.ideal_load_convective_fraction
+        manifest['resolved_engine_config']['ideal_load_convective_fraction']=(
+            IdealLoad.convective_fraction if fraction is None else float(fraction))
     out.mkdir(parents=True)
+    from dt_prototype.common.preprocessing.shading import export_shading
+    export_shading(district, out)
+    manifest['shading'] = district.shading_report
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     for building in district.buildings:
         try:
@@ -81,9 +94,9 @@ def main(argv=None):
                     'ahu_cooling_kWh':result.ahu_cooling_demand_kWh.to_numpy()},
                     index=[f"{project.configuration['inputs']['calendar_year']}-{m:02d}" for m in range(1,13)])
             else:
-                from dt_prototype.monthly_ss_simplified.mapping.prepared_inputs import prepare_mapping_inputs
-                from dt_prototype.monthly_ss_simplified.mapping import write_reference_case_as_model3_inputs
-                from dt_prototype.monthly_ss_simplified.engines.model3 import Model3Engine
+                from dt_prototype.Monthly_SS_simplified.mapping.prepared_inputs import prepare_mapping_inputs
+                from dt_prototype.Monthly_SS_simplified.mapping import write_reference_case_as_model3_inputs
+                from dt_prototype.Monthly_SS_simplified.engines.model3 import Model3Engine
                 inputs=prepare_mapping_inputs(building,district.weather,config)
                 mode=project.configuration['simplified']['comparison_mode']
                 zone_mode=args.zone_mode or project.configuration['simplified']['zone_mode']

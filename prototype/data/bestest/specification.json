@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "source": "ANSI/ASHRAE Standard 140-2007, Section 5.2 (building thermal envelope and fabric load tests). Values transcribed from the standard; table and section numbers are given per item.",
+  "geometry": {
+    "source": "Section 5.2.1.3, Figure 1; Table 1 summary",
+    "width_east_west_m": 8.0,
+    "depth_north_south_m": 6.0,
+    "height_m": 2.7,
+    "floor_area_m2": 48.0,
+    "volume_m3": 129.6,
+    "wall_area_m2": {"S": 21.6, "N": 21.6, "E": 16.2, "W": 16.2},
+    "azimuth_deg": {"N": 0.0, "E": 90.0, "S": 180.0, "W": 270.0},
+    "window_area_m2": {
+      "south": {"S": 12.0},
+      "east_west": {"E": 6.0, "W": 6.0},
+      "none": {}
+    }
+  },
+  "constructions_inside_to_outside": {
+    "source": "Table 1 (lightweight) and Table 11 (heavyweight); layers listed inside to outside as in the standard. Underfloor insulation: minimum density and specific heat the program allows (Table 1 note b).",
+    "lw_wall": [
+      {"material": "Plasterboard", "thickness": 0.012, "conductivity": 0.16, "density": 950.0, "specific_heat": 840.0},
+      {"material": "Fiberglass quilt", "thickness": 0.066, "conductivity": 0.04, "density": 12.0, "specific_heat": 840.0, "insulation": true},
+      {"material": "Wood siding", "thickness": 0.009, "conductivity": 0.14, "density": 530.0, "specific_heat": 900.0}
+    ],
+    "lw_roof": [
+      {"material": "Plasterboard", "thickness": 0.010, "conductivity": 0.16, "density": 950.0, "specific_heat": 840.0},
+      {"material": "Fiberglass quilt", "thickness": 0.1118, "conductivity": 0.04, "density": 12.0, "specific_heat": 840.0, "insulation": true},
+      {"material": "Roofdeck", "thickness": 0.019, "conductivity": 0.14, "density": 530.0, "specific_heat": 900.0}
+    ],
+    "lw_floor": [
+      {"material": "Timber flooring", "thickness": 0.025, "conductivity": 0.14, "density": 650.0, "specific_heat": 1200.0},
+      {"material": "Insulation", "thickness": 1.003, "conductivity": 0.04, "density": 0.01, "specific_heat": 1.0, "insulation": true}
+    ],
+    "hw_wall": [
+      {"material": "Concrete block", "thickness": 0.100, "conductivity": 0.51, "density": 1400.0, "specific_heat": 1000.0},
+      {"material": "Foam insulation", "thickness": 0.0615, "conductivity": 0.04, "density": 10.0, "specific_heat": 1400.0, "insulation": true},
+      {"material": "Wood siding", "thickness": 0.009, "conductivity": 0.14, "density": 530.0, "specific_heat": 900.0}
+    ],
+    "hw_floor": [
+      {"material": "Concrete slab", "thickness": 0.080, "conductivity": 1.13, "density": 1400.0, "specific_heat": 1000.0},
+      {"material": "Insulation", "thickness": 1.007, "conductivity": 0.04, "density": 0.01, "specific_heat": 1.0, "insulation": true}
+    ]
+  },
+  "mass_series": {
+    "light": {"wall": "lw_wall", "roof": "lw_roof", "floor": "lw_floor"},
+    "heavy": {"wall": "hw_wall", "roof": "lw_roof", "floor": "hw_floor"}
+  },
+  "surface_coefficients_W_m2K": {
+    "emittance_0.9": {
+      "source": "Tables 4 and 5; Section 5.2.1.10 (8.29 for horizontal surfaces when coefficients cannot be scheduled)",
+      "interior": 8.29, "exterior_opaque": 29.3, "exterior_glass": 21.0
+    },
+    "emittance_0.1": {
+      "source": "Tables 17 and 18 (Cases 210, 215, 200, 195); Section 5.2.3.2.2 (3.73 for horizontal surfaces when coefficients cannot be scheduled)",
+      "interior": 3.73, "exterior_opaque": 25.2
+    }
+  },
+  "air_to_air_total_R_m2K_W": {
+    "source": "Tables 1 and 11, Total air-air rows, rounded as printed; the builder recomputes them from the layers and coefficients",
+    "lw_wall": 1.944, "lw_roof": 3.147, "lw_floor": 25.374, "hw_wall": 1.952, "hw_floor": 25.366
+  },
+  "window": {
+    "source": "Table 6 and Table 7",
+    "u_value_W_m2K": 3.0,
+    "shgc_normal": 0.789,
+    "frame_fraction": 0.0,
+    "angular_shgc": {
+      "angle_deg": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90],
+      "shgc": [0.789, 0.789, 0.787, 0.784, 0.775, 0.754, 0.700, 0.563, 0.302, 0.0],
+      "note": "Table 7 gives 0 to 80 degrees; 90 degrees = 0 added. Interpolate on the cosine of the incidence angle (Section 5.2.1.11)."
+    }
+  },
+  "opaque_radiative": {
+    "source": "Table 3 (Case 600); Table 15 and Sections 5.2.3.2.1, 5.2.3.4.1 (Case 195 via Cases 220, 210, 200)",
+    "standard": {"solar_absorptance_exterior": 0.6, "infrared_emittance": 0.9},
+    "case_195": {"solar_absorptance_exterior": 0.1, "infrared_emittance": 0.1}
+  },
+  "air_flows": {
+    "source": "Section 5.2.1.6 and Table 2 (infiltration); Section 5.2.2.1.5 and Table 10 (vent fan). Inputs for programs with a fixed sea-level assumption, which applies here (constant air density 1.2 kg/m3).",
+    "altitude_m": 1609.0,
+    "altitude_factor": 0.822,
+    "infiltration_ach_specified": 0.5,
+    "infiltration_ach_sea_level_program": 0.41,
+    "vent_fan_m3_h_specified": 1703.16,
+    "vent_fan_m3_h_sea_level_program": 1400.0,
+    "vent_fan_on_hours_0_based": [18, 19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5, 6]
+  },
+  "internal_gains": {"source": "Section 5.2.1.7", "power_W": 200.0, "radiative_fraction": 0.6},
+  "mechanical_system": {
+    "source": "Section 5.2.1.13",
+    "convective_fraction": 1.0, "heating_capacity_W": 1000000.0, "cooling_capacity_W": 1000000.0, "efficiency": 1.0
+  },
+  "controls": {
+    "deadband": {"source": "Section 5.2.1.13.1", "heating_setpoint_C": 20.0, "cooling_setpoint_C": 27.0},
+    "setback": {
+      "source": "Section 5.2.2.1.4.1", "heating_setpoint_C": 20.0, "setback_setpoint_C": 10.0,
+      "setback_hours_0_based": [23, 0, 1, 2, 3, 4, 5, 6], "cooling_setpoint_C": 27.0
+    },
+    "night_vent": {
+      "source": "Section 5.2.2.1.5.1", "heating": "always off", "cooling_setpoint_C": 27.0,
+      "cooling_on_hours_0_based": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    },
+    "bang_bang_20": {"source": "Section 5.2.3.1.5", "heating_setpoint_C": 20.0, "cooling_setpoint_C": 20.0},
+    "free_float": {"source": "Sections 5.2.2.3.1 to 5.2.2.3.4", "note": "no mechanical heating or cooling"}
+  },
+  "site": {
+    "source": "Section 5.2.1.1 and Table A1-1",
+    "ground_reflectance": 0.2, "deep_ground_temperature_C": 10.0,
+    "latitude_deg": 39.8, "longitude_deg": -104.9, "time_zone_h": -7,
+    "weather_summary": {
+      "mean_dry_bulb_C": 9.71, "min_dry_bulb_C": -24.39, "max_dry_bulb_C": 35.0,
+      "mean_wind_speed_m_s": 4.02, "global_horizontal_kWh_m2": 1831.82,
+      "direct_normal_kWh_m2": 2353.58, "diffuse_horizontal_kWh_m2": 492.34
+    }
+  }
+}

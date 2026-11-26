@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "alignment_id": "gap_2023",
+  "description": "UNFILLED TEMPLATE: supply the meter readings (series_id, interval_start, interval_end, energy_kWh) and a forward run simulated with the measured-year weather before running dt-align.",
+  "energy_run": {
+    "results": "../outputs/forward_measured_2023",
+    "model": "Monthly_SS",
+    "representation": "native_single_zone"
+  },
+  "measured": {
+    "observations": "../data/private/meters_2023.csv",
+    "clock": {"convention": "civil", "timezone": "Europe/Rome"},
+    "series": {
+      "building-001/electricity": {
+        "source_type": "measured",
+        "source_id": "REPLACE_WITH_METER_DATASET_ID",
+        "building_id": "001",
+        "carrier": "electricity",
+        "meter_boundary_id": "electricity_grid_import"
+      },
+      "building-001/gas": {
+        "source_type": "measured",
+        "source_id": "REPLACE_WITH_METER_DATASET_ID",
+        "building_id": "001",
+        "carrier": "natural_gas",
+        "meter_boundary_id": "natural_gas_import"
+      }
+    }
+  }
+}

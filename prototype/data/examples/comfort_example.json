@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "met": 1.2,
+  "clo": {"heating_season": 1.0, "cooling_season": 0.5},
+  "air_speed_m_s": 0.1,
+  "occupied": {"weekday": [8, 18], "weekend": null},
+  "pmv_band": [-0.3, 0.3],
+  "overheating_threshold_C": 26,
+  "heating_season": [288, 120],
+  "contract_band_C": [20, 26]
+}

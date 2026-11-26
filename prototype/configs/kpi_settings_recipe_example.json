@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "settings_id": "recipe_example",
+  "description": "Used by recipe_example.json; the facts, energy-run and inverse-run folders are set by the recipe.",
+  "catalogue": "kpi_catalogue.csv",
+  "select": "all",
+  "area_basis": "net_conditioned_area_m2",
+  "sources": {
+    "facts": "set-by-recipe",
+    "energy_runs": [
+      {
+        "run_id": "mss",
+        "scenario_id": "baseline",
+        "results": "set-by-recipe",
+        "model": "Monthly_SS",
+        "representations": [
+          "native_single_zone",
+          "sum_of_independent_zones"
+        ]
+      }
+    ],
+    "inverse_runs": [
+      {
+        "run_id": "fit",
+        "results": "set-by-recipe",
+        "role": "fit"
+      }
+    ]
+  },
+  "comfort": {
+    "enabled": false
+  },
+  "carbon_price_per_kgCO2e": 0.08
+}

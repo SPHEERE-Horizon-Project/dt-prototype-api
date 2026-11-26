@@ -4,7 +4,7 @@ Migrated from ``reference_ubem.systems_templates.load_system_templates`` /
 ``Systems.xlsx``: short template names (``s1`` .. ``s39``) mapped to explicit
 EN 15316-style efficiency-chain parameters. GeoJSON ``Heating System`` /
 ``Cooling System`` attributes are matched against these templates *before*
-the descriptive catalog-name parsing of ``dt_prototype.dynamic_rc.simulation.systems`` —
+the descriptive catalog-name parsing of ``dt_prototype.Dynamic_RC.simulation.systems`` —
 only names found in neither fall back to ``IdealLoad``.
 
 This module only loads and validates the JSON database (a plain dict); the
@@ -62,7 +62,7 @@ def load_system_templates(path: str | Path) -> dict[str, dict[str, dict]]:
     dict
         ``{"heating_systems": {name: params}, "cooling_systems": {...}}``
         with defaults applied — the plain-dict currency consumed by
-        ``dt_prototype.dynamic_rc.simulation.systems``.
+        ``dt_prototype.Dynamic_RC.simulation.systems``.
     """
     data = load_json(path)
     out: dict[str, dict[str, dict]] = {"heating_systems": {}, "cooling_systems": {}}

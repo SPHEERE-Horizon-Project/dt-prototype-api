@@ -12,10 +12,11 @@ import hashlib
 import io
 import json
 from pathlib import Path
+from .common.solvers import ENGINE_CHOICES, RC_MODELS, DIAGNOSTICS
 
 
 MODULES = {"LCC", "LCA", "MCI"}
-ENGINES = {"all", "Dynamic_RC", "Monthly_SS", "Monthly_SS_simplified", "Monthly_SS_VBDD"}
+ENGINES = frozenset(ENGINE_CHOICES)
 
 
 def _sha(path):
@@ -91,14 +92,16 @@ def load_configuration(path):
     project = _path(base, data.get("project_config"), "project_config")
     energy_config = _path(base, data.get("energy_config"), "energy_config")
     energy = data.get("energy", {"mode": "run"})
-    _keys(energy, {"mode", "results", "engine", "model", "zone_mode", "vb_solar", "vb_options"}, "energy")
+    _keys(energy, {"mode", "results", "engine", "model", "zone_mode", "vb_solar", "vb_options", "diagnostics"}, "energy")
     energy = dict(energy)
     mode = energy.get("mode", "run")
     if mode == "reuse":
         _keys(energy, {"mode", "results"}, "reuse energy")
         energy["results"] = _path(base, energy.get("results"), "energy.results")
     elif mode == "run":
-        _keys(energy, {"mode", "engine", "model", "zone_mode", "vb_solar", "vb_options"}, "run energy")
+        _keys(energy, {"mode", "engine", "model", "zone_mode", "vb_solar", "vb_options", "diagnostics"}, "run energy")
+        if energy.get("diagnostics", "full") not in DIAGNOSTICS:
+            raise ValueError("energy.diagnostics must be full or core")
         energy.setdefault("engine", "all")
         energy.setdefault("zone_mode", "both")
         energy.setdefault("vb_solar", "direct")
@@ -108,11 +111,11 @@ def load_configuration(path):
             raise ValueError("energy.zone_mode must be sum, collapsed or both")
         if not isinstance(energy["vb_solar"], str) or energy["vb_solar"] not in {"direct", "temperature_linear"}:
             raise ValueError("energy.vb_solar must be direct or temperature_linear")
-        if energy.get("model") is not None and (energy["engine"] != "Dynamic_RC" or energy["model"] not in {"5R1C", "7R2C"}):
+        if energy.get("model") is not None and (energy["engine"] != "Dynamic_RC" or energy["model"] not in RC_MODELS):
             raise ValueError("energy.model applies only to Dynamic_RC and must be 5R1C or 7R2C")
         # Reuse the existing parameter domain checks, before a long simulation.
         if "vb_options" in energy:
-            from .monthly_ss_vbdd import VBOptions
+            from .Monthly_SS_VBDD import VBOptions
             _keys(energy["vb_options"], {"utilisation", "eta_heating", "eta_cooling", "attenuation_heating", "attenuation_cooling"}, "vb_options")
             for key, value in energy["vb_options"].items():
                 if key != "utilisation" and (isinstance(value, bool) or not isinstance(value, (int, float))):
@@ -152,7 +155,7 @@ def _select_assets(settings):
     identifiers are errors to prevent silently skipping a misspelled selection.
     """
     import pandas as pd
-    from .assessment.contract import REQUIRED_COLUMNS, validate_asset_results
+    from .Assessment.contract import REQUIRED_COLUMNS, validate_asset_results
 
     raw = settings["asset_results"].read_bytes()
     with io.StringIO(raw.decode("utf-8-sig"), newline="") as stream:
@@ -178,7 +181,7 @@ def _select_assets(settings):
     if set(frame.assessment_id) != {settings["assessment_id"]}:
         raise ValueError("selected rows must all match the configured assessment_id")
     if settings.get("resolved_quantities") is not None:
-        from .assessment.quantities import check_assessment_quantities
+        from .Assessment.quantities import check_assessment_quantities
         check_assessment_quantities(frame, settings["resolved_quantities"])
     return frame, sorted(present - set(settings["modules"])), hashlib.sha256(raw).hexdigest()
 
@@ -193,7 +196,7 @@ def _simulation_code_hashes():
 
 def _verify_energy(directory, input_hashes, config_sha):
     """Require completed, compatible simulation provenance and resolved config."""
-    from .energy_carriers.config import EnergyConfig
+    from .Energy_carriers.config import EnergyConfig
 
     directory = Path(directory).resolve()
     source = _json(directory / "manifest.json")
@@ -249,7 +252,7 @@ def run_pipeline(configuration, output, *, progress=print):
     try:
         settings = load_configuration(configuration)
         if settings["mode"] == "inverse":
-            from .inverse_models.workflow import run_inverse
+            from .Inverse_models.workflow import run_inverse
             manifest.update(mode="inverse", configuration_path=str(settings["source"]),
                             configuration_sha256=_sha(settings["source"]))
             manifest["stages"] = {"preflight":{"status":"complete"},
@@ -264,7 +267,7 @@ def run_pipeline(configuration, output, *, progress=print):
             save()
             return out
         from .common.project import ProjectInputs
-        from .energy_carriers.config import EnergyConfig
+        from .Energy_carriers.config import EnergyConfig
 
         project = ProjectInputs.load(settings["project_config"])
         energy = EnergyConfig.load(settings["energy_config"])
@@ -307,8 +310,8 @@ def run_pipeline(configuration, output, *, progress=print):
         save()
         options = settings["energy"]
         if options["mode"] == "run":
-            from .energy_carriers.workflow import run_project
-            from .monthly_ss_vbdd import VBOptions
+            from .Energy_carriers.workflow import run_project
+            from .Monthly_SS_VBDD import VBOptions
 
             kwargs = {k: v for k, v in options.items() if k != "mode"}
             if "vb_options" in kwargs:
@@ -320,7 +323,7 @@ def run_pipeline(configuration, output, *, progress=print):
         manifest["stages"][stage]["status"] = "complete" if options["mode"] == "run" else "reused"
         save()
         if selected is not None:
-            from .assessment.workflow import run_assessment
+            from .Assessment.workflow import run_assessment
             import pandas as pd
 
             stage = "assessment"
@@ -334,7 +337,7 @@ def run_pipeline(configuration, output, *, progress=print):
                                          "coverage_status": manifest["coverage"]["status"]}
         manifest["status"] = "incomplete" if manifest.get("coverage", {}).get("status") == "incomplete" else "complete"
         if settings["analysis"]["enabled"]:
-            from .inverse_models.workflow import run_inverse
+            from .Inverse_models.workflow import run_inverse
             stage = "analysis"
             manifest["stages"][stage]["status"] = "running"
             save()

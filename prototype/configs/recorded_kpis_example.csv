@@ -1,0 +1,6 @@
+kpi_id,variant,building_id,scenario_id,period,value,unit,method,source,evidence,recorded_on,status
+SA1,recorded,1,pv_retrofit,2026,84,score,NEB Self-assessment Method (illustrative),illustrative example,,2026-11-15,provisional
+OR8,recorded,1,pv_retrofit,2026,62,%,EU SRI methodology (illustrative),illustrative example,,2026-11-15,provisional
+CON1,recorded,1,pv_retrofit,2026,2,days,Site time records (illustrative),illustrative example,,2026-11-15,provisional
+CON1,reduction,1,pv_retrofit,2026,35,%,Site time records against a conventional process (illustrative),illustrative example,,2026-11-15,provisional
+IEQ6,noise_reduction,1,pv_retrofit,2026,12,dBA,Pre/post noise measurement (illustrative),illustrative example,,2026-11-15,provisional

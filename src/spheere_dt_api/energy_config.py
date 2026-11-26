@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from dt_prototype.energy_carriers.config import EnergyConfig
+from dt_prototype.Energy_carriers.config import EnergyConfig
 
 from .core import InputError, check_dt_prototype_schema, write_json
 from .project import stage_project

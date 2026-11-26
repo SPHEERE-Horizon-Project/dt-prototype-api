@@ -450,6 +450,26 @@
             "type": "string",
             "minLength": 1,
             "pattern": "\\S"
+          },
+          "moisture_services": {
+            "type": "object",
+            "properties": {
+              "humidification": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "dehumidification": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "humidification",
+              "dehumidification"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

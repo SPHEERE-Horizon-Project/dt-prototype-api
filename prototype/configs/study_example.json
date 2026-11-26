@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "description": "Six sequential same-method GeoJSON/tabular pairs: 1, 2 and 3 zones, all thermal/energy comparison variants.",
+  "runs_csv": "study_runs_example.csv",
+  "profiles": {
+    "house": {"setup": "parametric_example.json", "workflow": "energy", "engine": "all", "zone_mode": "both"}
+  },
+  "weather": {"venice": "../data/examples/ITA_Venezia-Tessera.161050_IGDG.epw"},
+  "datasets": {
+    "legacy_geojson": {"geometry": "../data/examples/example_district.geojson", "geometry_format": "geojson"},
+    "legacy_tabular": {"geometry": "../data/examples/tabular_geometry", "geometry_format": "tabular"}
+  },
+  "system_profiles": {
+    "supplied": {"energy_config": "energy_example.json", "heating_system": "s8", "cooling_system": "s1"}
+  },
+  "stop_on_error": false
+}

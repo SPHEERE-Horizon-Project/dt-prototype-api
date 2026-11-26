@@ -51,7 +51,7 @@ actually selects a separate device.
 
 ## Explicit sizing
 
-The optional [asset catalogue and quantity resolver](asset_quantities.md) now
+The optional [asset catalogue and quantity resolver](<asset_quantities.md>) now
 prepares these fields using `auto` (estimate × factor) or `direct` (unchanged
 entered quantity, effective factor 1). New inventories use m2 for surfaces,
 kW for declared technology capacity, kWh for batteries and L for contained
@@ -131,14 +131,14 @@ demonstration data, not an official assessment or factor database.
 
 ## Runner and outputs
 
-The optional [pipeline runner](pipeline.md) now connects this existing workflow
+The optional [pipeline runner](<pipeline.md>) now connects this existing workflow
 to a fresh or reused Energy_carriers run. Assessment is disabled by default;
 enabled settings may select LCC/LCA/MCI and a resolved inventory. Static
 aggregation and annual operational reporting remain separate. The independent
 command below retains its original strict whole-file validation and interface.
 
 ```powershell
-python runners/run_assessment.py `
+python runners/run_Assessment.py `
   --asset-results configs/asset_results_example.csv `
   --energy-results reports/shared_energy `
   --output outputs/Assessment_example
@@ -179,3 +179,12 @@ operational results after it defines the study-period escalation, grid-factor
 trajectory, replacement scenario and discounting rules. Those assumptions are
 kept out of the current lean join so annual operational flows are not mistaken
 for whole-life totals.
+
+## Raw characterisation spreadsheet inputs
+
+The [new input workbooks and reader](<asset_characterisation.md>) cover raw asset
+prices, service lives, LCA unit factors and MCI material/score inputs. They export
+existing standalone cases and optionally execute those calculators. They are
+separate from the completed-result CSV contract above: project/global standalone
+results must not be attached as whole-asset totals or counted again with annual
+operation. The existing Assessment and pipeline result contracts remain unchanged.

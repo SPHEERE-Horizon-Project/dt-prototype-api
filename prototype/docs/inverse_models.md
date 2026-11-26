@@ -1,35 +1,33 @@
 # Shared inverse energy models
 
-For a single operational walkthrough, see [running forward and inverse](running_forward_and_inverse.md).
-The [22 October review](reliability_review_20261022.md) supplements the original
+Use [solver selection](<solver_selection.md>) to choose and compare inverse
+backends, and [installation](<installation.md>) for the main/optional worker
+environments. This page owns the detailed inverse contract. Inverse comparison
+is supported by the existing runner/pipeline; the forward study CSV does not
+yet orchestrate inverse jobs.
+
+For a single operational walkthrough, see [running forward and inverse](<running_forward_and_inverse.md>).
+The [22 October review — optional archive](validation_archive.md) supplements the original
 implementation evidence with input validation and orchestration fixes.
 
 `Inverse_models` fits simulated/measured energy independently of geometry and
-the four thermal solvers. Backend IDs are `5p_monthly`, `opendsm_billing`, and
-`opendsm_hourly` (solar/nonsolar variants). The existing bounded 5P fitter is
+the four thermal solvers. Backend IDs are `5p_monthly`, `opendsm_billing`,
+`opendsm_hourly` (solar/nonsolar variants) and `opendsm_daily`. The existing bounded 5P fitter is
 unchanged. Statistical fitting does not calibrate physical UA, capacitance,
 infiltration or efficiency, and does not resize plant or repeat PV accounting.
 
 ## Setup and examples
 
-Run the main application in its normal installed environment. OpenDSM 1.2.7
-requires pandas 2 and therefore uses an isolated environment; the main tested
-environment retains pandas 3. From the project root with Python 3.12:
+After [installation](<installation.md>), the following examples use the main
+interpreter (`python` shorthand). OpenDSM billing/hourly/daily selections require its
+separate worker; 5P-only selections do not. Runtime never installs packages.
 
 ```powershell
-python -m venv .venv-opendsm
-.\.venv-opendsm\Scripts\python.exe -m pip install -r requirements-opendsm-verified.txt
-python runners/run_inverse_models.py --config configs/inverse_5p_example.json --output outputs/my_5p
-python runners/run_inverse_models.py --config configs/inverse_billing_example.json --output outputs/my_billing
-python runners/run_inverse_models.py --config configs/inverse_synthetic_example.json --output outputs/im_accept
-python runners/run_inverse_models.py --config configs/inverse_prediction_example.json --output outputs/my_prediction
+python runners/run_Inverse_models.py --config configs/inverse_5p_example.json --output outputs/my_5p
+python runners/run_Inverse_models.py --config configs/inverse_billing_example.json --output outputs/my_billing
+python runners/run_Inverse_models.py --config configs/inverse_synthetic_example.json --output outputs/im_accept
+python runners/run_Inverse_models.py --config configs/inverse_prediction_example.json --output outputs/my_prediction
 ```
-
-`requirements-opendsm-verified.txt` freezes tested versions; the shorter
-`requirements-opendsm.txt` records top-level constraints. Set `opendsm_python`
-explicitly. A 5P-only job needs neither OpenDSM nor that setting. Runtime does
-not install packages. Reinstall the editable package for the new console command
-`dt-inverse-models`. For source-only execution, set `PYTHONPATH=src` first.
 
 Paths resolve relative to the configuration. Outputs must be new directories;
 use short names on Windows. The prediction example references `outputs/im_accept`;
@@ -52,7 +50,7 @@ The pipeline defaults to forward mode. An inverse-only configuration is:
 {"schema_version":"1.0", "mode":"inverse", "inverse_config":"inverse_5p_example.json"}
 ```
 
-Use `runners/run_pipeline.py --config configs/pipeline_inverse_example.json
+Use `runners/run_Pipeline.py --config configs/pipeline_inverse_example.json
 --output outputs/my_inverse_pipeline`. Dispatch occurs before geometry loading.
 Forward configurations can add:
 
@@ -62,7 +60,7 @@ Forward configurations can add:
 
 The completed/reused energy directory is passed to the inverse adapter, without
 another thermal run. See
-[`pipeline_forward_inverse_example.json`](../configs/pipeline_forward_inverse_example.json).
+[`pipeline_forward_inverse_example.json`](<../configs/pipeline_forward_inverse_example.json>).
 Analysis defaults to disabled and then needs no inverse inputs/environment.
 Assessment is separately optional. Completed energy survives later analysis failure.
 
@@ -202,8 +200,8 @@ directly comparable with an electricity meter, and predicted meter energy must
 not pass through Energy_carriers/PV matching again.
 
 ```powershell
-python runners/run_inverse_models.py --config configs/inverse_simulation_example.json --output outputs/my_monthly_fits
-python runners/run_inverse_models.py --config configs/inverse_dynamic_example.json --output outputs/my_dynamic_fits
+python runners/run_Inverse_models.py --config configs/inverse_simulation_example.json --output outputs/my_monthly_fits
+python runners/run_Inverse_models.py --config configs/inverse_dynamic_example.json --output outputs/my_dynamic_fits
 ```
 
 The monthly example reads the retained `reports/shared_energy` reference and
@@ -238,14 +236,14 @@ Overall status/CLI code: `complete`/0, `incomplete`/2 (missing predictions),
 `partial`/2 (some models failed), `failed`/1. Structural errors also return 1.
 
 The native OpenDSM 1.2.7 zero-coefficient metric validation failure is handled
-by a [scoped compatibility layer](opendsm_compatibility.md). All five supplied
+by a [scoped compatibility layer](<opendsm_compatibility.md>). All five supplied
 buildings now fit both hourly variants. The worker accepts the true zero count
 without altering coefficients or predictions, records its use and retains
 qualification warnings. Native uncertainty remains missing in the supplied
 comparison. Inspect `models.csv` and the manifest before using results. These
 single-year cases check fitting, not out-of-sample accuracy; the separate
 two-year synthetic run checks holdouts and reload. Actual meter datasets can use
-the new [measured-data validation procedure](measured_data_validation.md).
+the new [measured-data validation procedure](<measured_data_validation.md>).
 Worker failure does not discard successful 5P results. Processing success,
 qualification and held-out coverage are distinct; no holdout is flagged. A
 successful exploratory fit is not physical calibration or an approved savings model.
@@ -256,7 +254,7 @@ Original editable Mermaid source:
 
 ```mermaid
 flowchart TD
-    P[run_pipeline.py] --> M{Forward or inverse}
+    P[run_Pipeline.py] --> M{Forward or inverse}
     M -->|forward default| F[Existing solvers and Energy_carriers]
     F --> A{Optional analysis}
     A -->|enabled| S[Immutable simulation-output adapter]
@@ -278,5 +276,14 @@ The supplied benchmark remains unchanged. The worker uses the installed pinned
 library's public APIs. General references: [billing API](https://opendsm.energy/stable/documentation/eemeter/billing_model/api/)
 and [hourly API](https://opendsm.energy/stable/documentation/eemeter/hourly_model/api/).
 Locally tested 1.2.7 behavior controls this implementation. See the
-[validation report](../reports/inverse_models_20261021/implementation_report.md)
-and preceding [analysis](forward_inverse_models_analysis_20261021.md).
+[validation report — optional archive](validation_archive.md)
+and preceding [analysis — optional archive](validation_archive.md).
+# Optional humidity signature — 2026-11-05
+
+The 5p_monthly backend accepts options.humidity to add humidity-deficit/excess
+regressors from humidity_ratio_kg_kg weather and optional humidity_operation.
+It fits them jointly with the temperature signature and identifies the result
+as 5p_monthly_humidity, an extended model rather than a five-parameter fit.
+See [the equations, configuration and identifiability limits](<moisture.md>).
+OpenDSM variants are unchanged. A humidity term fitted to total metered energy
+must not be added again as a separate physical latent correction.

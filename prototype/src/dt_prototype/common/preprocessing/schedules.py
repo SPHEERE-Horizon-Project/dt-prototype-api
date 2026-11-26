@@ -24,7 +24,7 @@ applicable):
 - ``ahu`` (optional): air handling unit parameters applied to the mechanical
   ventilation air (heat recovery efficiencies, supply set points, humidity
   control, EXTENDED ``outdoor_air_ratio`` for recirculation) — consumed by
-  ``dt_prototype.dynamic_rc.simulation.air_handling_unit``;
+  ``dt_prototype.Dynamic_RC.simulation.air_handling_unit``;
 - ``natural_ventilation`` (optional, EXTENDED): window-opening free-cooling
   parameters (``ach_max``, ``zone_temperature_threshold``,
   ``min_outdoor_temperature``).
@@ -86,7 +86,7 @@ class EndUseSchedule:
         Domestic hot water draw-off [m3/(s m2) of net floor area].
     ahu : dict or None
         Air handling unit parameters (see
-        :class:`dt_prototype.dynamic_rc.simulation.air_handling_unit.AirHandlingUnit`);
+        :class:`dt_prototype.Dynamic_RC.simulation.air_handling_unit.AirHandlingUnit`);
         None = no AHU, ventilation supplies outdoor air.
     """
 
@@ -114,6 +114,7 @@ class EndUseSchedule:
     # building in assemble_building_input); daily volume kept for the latter
     dhw_method: str = "profile"
     dhw_volume_per_m2_day: float = 0.0
+    humidity_operation: np.ndarray | None = None
 
     def to_dict(self) -> dict:
         """Plain-dict (lists) representation for JSON serialisation (FR-08)."""
@@ -132,6 +133,7 @@ class EndUseSchedule:
             # databases, but must survive the JSON round-trip when present
             infiltration_ach=_optional_array(data.get("infiltration_ach")),
             ventilation_flow_per_area=_optional_array(data.get("ventilation_flow_per_area")),
+            humidity_operation=_optional_array(data.get("humidity_operation")),
             **{
                 k: np.asarray(data[k], dtype=float)
                 for k in (
@@ -335,6 +337,7 @@ def load_end_use_schedules(
             cooling_setpoint=_profile(spec, "cooling_setpoint", year, steps, default=26.0),
             humidity_setpoint_low=_profile(spec, "humidity_setpoint_low", year, steps, default=0.35),
             humidity_setpoint_high=_profile(spec, "humidity_setpoint_high", year, steps, default=0.55),
+            humidity_operation=_profile(spec, "humidity_operation", year, steps, default=1.0),
             ventilation_ach=_profile(spec, "ventilation_ach", year, steps, default=0.5),
             electric_load=electric,
             dhw_volume_flow=dhw_flow,

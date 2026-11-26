@@ -43,6 +43,9 @@ DEFAULT_PROPERTY_ALIASES: dict[str, list[str]] = {
         "Lower End Use",
         "uso_piano_terra",
     ],
+    "zone_count": ["zone_count", "Zone Count"],
+    "middle_use": ["middle_end_use", "Middle End Use"],
+    "upper_use": ["upper_end_use", "Upper End Use", "top_floor_use"],
     "building_type": ["building_type", "type", "typology", "tipologia"],
     "region": ["region", "regione"],
     "climate_zone": ["climate_zone", "zona_climatica"],
@@ -396,6 +399,19 @@ def _make_feature(
         props["Upper End Use"] = end_use
         props["Lower End Use"] = lower_use
 
+    explicit_count = _property(properties, aliases, "zone_count")
+    if explicit_count is not None:
+        props["Zone Count"] = _positive_integer(explicit_count, "zone_count", building_id)
+        for field, prop in [("ground_floor_use", "Lower End Use"), ("middle_use", "Middle End Use"),
+                            ("upper_use", "Upper End Use")]:
+            raw = _property(properties, aliases, field)
+            if raw is not None:
+                use, defaulted = _canonical_use(raw, use_map, default_end_use)
+                if defaulted:
+                    raise ValueError(f"Building {building_id!r}: unrecognized explicit {prop} {raw!r}")
+                props[prop] = use
+        zoning_reason = f"explicit {props['Zone Count']}-zone floor grouping (uncoupled interfaces, retained mass)"
+
     normalised_feature = {
         "type": "Feature",
         "properties": props,
@@ -501,6 +517,7 @@ def generate_cadastral_inputs(
         "building_count": len(geometries),
         "single_zone_count": sum(len(geometry.zones) == 1 for geometry in geometries),
         "two_zone_count": sum(len(geometry.zones) == 2 for geometry in geometries),
+        "three_zone_count": sum(len(geometry.zones) == 3 for geometry in geometries),
         "low_confidence_count": sum(report["confidence"] == "low" for report in reports),
         "archetype_sources": sorted({report["archetype_source"] for report in reports}),
         "global_assumptions": [item for item in [crs_assumption] if item],
@@ -508,7 +525,7 @@ def generate_cadastral_inputs(
             "No automatic party-wall detection; every footprint edge is an external wall.",
             "Flat roofs are used by the DT-Prototype geometry contract.",
             "Window area is supplied by the selected envelope archetype's WWR, not cadastral geometry.",
-            "The two-zone representation is an upper-use/ground-floor-use split, not core/perimeter zoning.",
+            "Zones are independent vertical floor groups, not core/perimeter zoning; explicit Zone Count enables 1/2/3 groups.",
         ],
         "outputs": {
             "geometry": str(geometry_directory),

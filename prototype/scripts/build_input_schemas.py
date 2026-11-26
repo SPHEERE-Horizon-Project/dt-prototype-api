@@ -5,8 +5,11 @@ Semantic checks (references, calendars, units, model domains) remain in Python.
 """
 from pathlib import Path
 import json
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from dt_prototype.common.solvers import ENGINE_CHOICES, RC_MODELS, DIAGNOSTICS
 DESTINATION = ROOT / "src/dt_prototype/schemas/v1"
 TEXT = {"type": "string", "minLength": 1, "pattern": r"\S"}
 NUMBER = {"type": "number"}
@@ -63,12 +66,18 @@ def contracts():
             ["geometry", "weather_epw", "envelopes", "schedules", "systems", "calendar_year", "time_steps_per_hour", "azimuth_subdivisions"]),
         "operating": obj({"heating_season": array({"type": "integer", "minimum": 1, "maximum": 365}, 2, 2),
             "cooling_season": array({"type": "integer", "minimum": 1, "maximum": 365}, 2, 2),
-            "ahu_mode": enum("extended", "basic"), "initial_temperature": NUMBER, "initial_specific_humidity": NONNEGATIVE},
+            "ahu_mode": enum("extended", "basic"), "initial_temperature": NUMBER, "initial_specific_humidity": NONNEGATIVE,
+            "moisture": obj({**{k:BOOL for k in ['enabled','humidification','dehumidification','seasonal']},
+                'method':enum('profile','monthly_mean')})},
             ["heating_season", "cooling_season", "ahu_mode", "initial_temperature", "initial_specific_humidity"]),
         "dynamic": obj({"model": enum("5R1C", "7R2C", "1C", "2C"),
             **{k: BOOL for k in ["latent", "plants", "dhw_tank", "pv_battery"]}, "sizing": enum("static", "design_day"),
             "heating_max_power": {"anyOf": [NONNEGATIVE, {"type": "null"}]},
-            "cooling_max_power": {"type": ["number", "null"], "maximum": 0}}, ["model"]),
+            "cooling_max_power": {"type": ["number", "null"], "maximum": 0},
+            "ideal_load_convective_fraction": FRACTION}, ["model"]),
+        "shading": obj({"mode": enum("off", "supplied", "detailed"), "factors_file": TEXT,
+            "sample_spacing_m": POSITIVE, "max_samples_axis": {"type":"integer","minimum":1,"maximum":32},
+            "roles": {"type":"object","additionalProperties":enum("simulate","obstacle","ignore")}}),
         "simplified": obj({"zone_mode": enum("sum", "collapsed", "both"), "comparison_mode": enum("legacy", "seasonal_ahu")},
                           ["zone_mode", "comparison_mode"])}, ["schema_version", "inputs", "operating", "dynamic", "simplified"])
     metadata_fields = ["source_type", "source_id", "building_id", "scenario_id", "carrier", "meter_boundary_id", "weather_id"]
@@ -84,9 +93,11 @@ def contracts():
     fit_fields = ["heating_change_point_min_C", "heating_change_point_max_C", "cooling_change_point_min_C",
                   "cooling_change_point_max_C", "change_point_step_C", "minimum_observations",
                   "minimum_regime_observations", "minimum_temperature_span_C", "coefficient_lower_bound"]
-    model_variants = [enum("5p_monthly", "opendsm_billing", "opendsm_hourly")]
-    for backend in ["5p_monthly", "opendsm_billing", "opendsm_hourly"]:
-        options = {"fit": obj({k: NUMBER for k in fit_fields})} if backend == "5p_monthly" else {
+    model_variants = [enum("5p_monthly", "opendsm_billing", "opendsm_hourly", "opendsm_daily")]
+    for backend in ["5p_monthly", "opendsm_billing", "opendsm_hourly", "opendsm_daily"]:
+        options = {"fit": obj({k: NUMBER for k in fit_fields}),
+                   'humidity':obj({**{k:BOOL for k in ['enabled','humidification','dehumidification']},
+                       'low_ratio':NONNEGATIVE,'high_ratio':NONNEGATIVE})} if backend == "5p_monthly" else {
             "seed": {"type": "integer"}, "allow_disqualified": BOOL}
         if backend == "opendsm_hourly":
             options["variant"] = enum("solar", "nonsolar")
@@ -100,8 +111,9 @@ def contracts():
         {"if": {"properties": {"source": {"properties": {"type": {"const": "csv"}}}}}, "then": {"required": ["clock"]}},
         {"if": {"properties": {"operation": enum("predict", "evaluate")}, "required": ["operation"]},
          "then": {"required": ["model_dir"]}}]
-    engine = enum("all", "Dynamic_RC", "Monthly_SS", "Monthly_SS_simplified", "Monthly_SS_VBDD")
-    energy_stage = obj({"mode": enum("run", "reuse"), "engine": engine, "model": enum("5R1C", "7R2C"),
+    engine = enum(*ENGINE_CHOICES)
+    energy_stage = obj({"mode": enum("run", "reuse"), "engine": engine, "model": enum(*RC_MODELS),
+        "diagnostics": enum(*DIAGNOSTICS),
         "zone_mode": enum("sum", "collapsed", "both"), "vb_solar": enum("direct", "temperature_linear"), "results": TEXT,
         "vb_options": obj({"utilisation": enum("monthly_balance", "fixed"),
                            **{k: NUMBER for k in ["eta_heating", "eta_cooling", "attenuation_heating", "attenuation_cooling"]}})})
@@ -134,21 +146,25 @@ def contracts():
     services = {k: TEXT for k in ["zone_heating", "ahu_heating", "zone_cooling", "ahu_cooling", "dhw"]}
     plant = {"services": obj(services, services), "pv": obj(pv, pv), "solar_thermal": obj(st, st),
              "fan_W_per_m3_h": NONNEGATIVE, "base_auxiliary_W": NONNEGATIVE, "source": TEXT}
+    plant_required=list(plant)
+    plant['moisture_services']=obj({'humidification':TEXT,'dehumidification':TEXT},['humidification','dehumidification'])
     energy = {"schema_version": VERSION, "scenario_id": TEXT, "description": TEXT, "currency": TEXT,
               "technologies": mapping(obj(technology, technology)), "carriers": mapping(obj(factors, factors)),
-              "buildings": mapping(obj(plant, plant))}
+              "buildings": mapping(obj(plant, plant_required))}
     element = obj({"layers": array(obj({k: POSITIVE for k in ["thickness", "conductivity", "density", "specific_heat"]},
                                       ["thickness", "conductivity", "density", "specific_heat"])),
         "u_value": POSITIVE, "mass_class": enum("Very heavy", "Heavy", "Medium", "Light", "Very light"), "absorptance": FRACTION}, comments=True)
     element["anyOf"] = [{"required": ["layers"]}, {"required": ["u_value"]}]
     envelope = obj({**{k: element for k in ["ext_wall", "roof", "ground_floor", "int_wall", "int_ceiling", "int_floor"]},
-        "window": obj({"u_value": POSITIVE, "shgc": FRACTION, "frame_factor": FRACTION, "shading_coef": FRACTION}, ["u_value", "shgc"]),
+        "window": obj({"u_value": POSITIVE, "shgc": FRACTION, "frame_factor": FRACTION, "shading_coef": FRACTION,
+            "shading_coef_winter": FRACTION, "shading_coef_summer": FRACTION,
+            "summer_months": array({"type":"integer","minimum":1,"maximum":12},0,12,unique=True)}, ["u_value", "shgc"]),
         "wwr": FRACTION, "infiltration_ach": NONNEGATIVE},
         ["ext_wall", "roof", "ground_floor", "int_wall", "int_ceiling", "window"], comments=True)
     profile = {"anyOf": [NUMBER, obj({**{k: array(NUMBER, 24, 24) for k in ["weekday", "weekend", "saturday", "sunday"]},
                                      "radiant_fraction": FRACTION}, ["weekday"])]}
     schedule = obj({**{k: profile for k in ["people", "appliances", "lighting", "people_latent", "heating_setpoint",
-        "cooling_setpoint", "humidity_setpoint_low", "humidity_setpoint_high", "ventilation_ach", "infiltration_ach", "ventilation_flow_per_area"]},
+        "cooling_setpoint", "humidity_setpoint_low", "humidity_setpoint_high", "humidity_operation", "ventilation_ach", "infiltration_ach", "ventilation_flow_per_area"]},
         "dhw": obj({"method": enum("profile", "stochastic"), "profile": array(NONNEGATIVE, 24, 24),
                     "volume_per_m2_day": NONNEGATIVE, "flow_l_per_m2_h": profile}),
         "ahu": {"anyOf": [{"type": "null"}, obj({"sensible_recovery_eff": FRACTION, "latent_recovery_eff": FRACTION,
@@ -171,10 +187,32 @@ def contracts():
         "split": enum("train", "validation", "test", "excluded", "predict"), "quality": enum("valid", "missing", "excluded")},
         ["series_id", "interval_start", "interval_end"])
     weather = obj({"weather_id": TEXT, "time": TEXT, "temperature_C": NUMBER,
+                   'humidity_ratio_kg_kg':NONNEGATIVE,'humidity_operation':FRACTION,
                    "ghi_Wm2": {"anyOf": [NONNEGATIVE, {"type": "null"}]}}, ["time", "temperature_C"])
+    # Recipe (WP9): structure only; references to earlier stages and bind fields are checked in recipe.py.
+    run_id = {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"}
+    file = {"type": "string", "minLength": 1, "pattern": "^[^@]"}
+    bind = {"type": "object", "propertyNames": {"pattern": r"^[A-Za-z_][A-Za-z0-9_]*(\.([A-Za-z_][A-Za-z0-9_]*|[0-9]+))*$"}}
+
+    def stage(kind, properties, required):
+        return obj({"id": run_id, "type": {"const": kind}, "enabled": BOOL, "description": {"type": "string"},
+                    **properties}, ["id", "type", *required])
+    recipe = obj({"schema_version": VERSION, "recipe_id": run_id, "description": {"type": "string"},
+                  "stages": array({"oneOf": [
+                      stage("facts", {"config": file}, ["config"]),
+                      stage("weather", {"config": file}, ["config"]),
+                      stage("energy", {"config": file, "energy_config": file, "engine": enum(*ENGINE_CHOICES),
+                                       "model": enum(*RC_MODELS), "diagnostics": enum(*DIAGNOSTICS), "bind": bind},
+                            ["config", "energy_config"]),
+                      stage("pipeline", {"config": file}, ["config"]),
+                      stage("inverse", {"config": file, "bind": bind}, ["config"]),
+                      stage("calibrate", {"config": file, "bind": bind}, ["config"]),
+                      stage("align", {"config": file, "bind": bind}, ["config"]),
+                      stage("kpi", {"settings": file, "bind": bind}, ["settings"])]})},
+                 ["schema_version", "recipe_id", "stages"])
     return {"project": project, "inverse": inverse, "pipeline": pipeline, "energy": obj(energy, energy),
             "envelopes": library("envelopes", envelope), "schedules": library("end_uses", schedule), "systems": systems,
-            "observations-row": observations, "weather-row": weather}
+            "observations-row": observations, "weather-row": weather, "recipe": recipe}
 
 
 def rendered():

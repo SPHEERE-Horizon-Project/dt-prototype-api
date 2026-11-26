@@ -50,7 +50,7 @@ def stager(run: Run, values: RequestValues) -> Job[EmptyMetadata]:
         arguments = ["--config", str(config)]
     command = python(
         "-m",
-        "dt_prototype.assessment.quantity_cli",
+        "dt_prototype.Assessment.quantity_cli",
         "--inputs",
         str(inputs),
         "--catalogue",

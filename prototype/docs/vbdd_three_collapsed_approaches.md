@@ -1,22 +1,22 @@
 # Semi-stationary balance and three collapsed-zone Monthly_SS_VBDD approaches
 
 For consumption after these thermal calculations, see the
-[shared energy layer](shared_energy_layer.md). The [current Monthly_SS_VBDD energy workbook](workbook_instructions.md)
+[shared energy layer](<shared_energy_layer.md>). The [current Monthly_SS_VBDD energy workbook](<workbook_instructions.md>)
 uses the same three selectors and adds service conversion, renewables, grid
 exchange and impacts. The equations and historical thermal comparisons below
 continue to describe useful demand, not delivered energy.
 
 This guide explains the **useful sensible heating and cooling demand** calculated
 by the Monthly_SS_VBDD v2 component. It connects the semi-stationary monthly balance in
-the supplied [paper — development-only](validation_archive.md#local-development-material)
+the supplied [paper — optional archive](validation_archive.md)
 (p. 1488, equations 1–9; p. 1489, Tables 2–3) and the more detailed
-[D4.1 draft — development-only](validation_archive.md#local-development-material)
+[D4.1 draft — optional archive](validation_archive.md)
 (heat-balance equations 1–9 and regression tables) to the three **collapsed
-single-zone** cases in the [accepted comparison](../reports/shared_energy/comparison_report.md).
+single-zone** cases in the [accepted comparison — optional archive](validation_archive.md).
 The calculation described here is implemented in
-[`Monthly_SS_VBDD/model.py`](../src/dt_prototype/monthly_ss_vbdd/model.py),
-[`Monthly_SS_VBDD/preprocessing.py`](../src/dt_prototype/monthly_ss_vbdd/preprocessing.py), and
-[`vbdd/weather.py`](../src/dt_prototype/monthly_ss_vbdd/weather.py).
+[`Monthly_SS_VBDD/model.py`](<../src/dt_prototype/Monthly_SS_VBDD/model.py>),
+[`Monthly_SS_VBDD/preprocessing.py`](<../src/dt_prototype/Monthly_SS_VBDD/preprocessing.py>), and
+[`vbdd/weather.py`](<../src/dt_prototype/Monthly_SS_VBDD/weather.py>).
 
 ## What the three names mean
 
@@ -267,7 +267,7 @@ The fit uses EPW/envelope solar gains only; it does not use heating or cooling
 demand. The fitted solar value replaces `q_sol,m` in `G_m`. The model then
 recalculates the monthly ratios, utilisation factors, base temperatures and
 degree days. The fit is reproduced by the Monthly_SS_VBDD runner, and its effect is
-exposed in the [current Monthly_SS_VBDD workbook](../spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx)
+exposed in the [current Monthly_SS_VBDD workbook](<../spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx>)
 and accepted shared-energy results.
 The paper allows separate heating-season `e₀,e₁` and cooling-season `f₀,f₁`
 solar approximations. This implementation fits **one twelve-month net-solar
@@ -324,7 +324,7 @@ $$
 
 The intercepts are kW, slopes kW/K, and the corresponding constant-coefficient
 breakpoints are `−a₀/a₁` and `−c₀/c₁` where defined. These formulas are exposed
-by [`vbdd/signature.py`](../src/dt_prototype/monthly_ss_vbdd/signature.py) and exported
+by [`vbdd/signature.py`](<../src/dt_prototype/Monthly_SS_VBDD/signature.py>) and exported
 when a new Monthly_SS_VBDD comparison is run.
 They describe *local fixed-coefficient signatures*, not the complete
 month-varying response of approaches 1 or 2. Approach 3 keeps direct solar,
@@ -362,8 +362,8 @@ without changing solar. In July of that case, the monthly cooling balance
 temperature moves from 17.981°C (direct/monthly) to 18.101°C (linear/monthly)
 and 19.076°C (direct/fixed). Those shifts yield different cooling degree days.
 The retained cross-model differences are in the
-[numeric comparison — full archive](validation_archive.md#reports-shared-energy-differences-vs-qss-csv) and
-[accepted report](../reports/shared_energy/comparison_report.md).
+[numeric comparison — optional archive](validation_archive.md) and
+[accepted report — optional archive](validation_archive.md).
 
 These figures compare model formulations on the **same input data**. They do
 not rank physical accuracy: the example has no metered demand for these cases,
@@ -376,17 +376,17 @@ zone representation is chosen.
 ## Reproduce or inspect
 
 - Run the three choices from the prototype root with
-  [`runners/run_monthly_ss_vbdd.py`](../runners/run_monthly_ss_vbdd.py):
+  [`runners/run_Monthly_SS_VBDD.py`](<../runners/run_Monthly_SS_VBDD.py>):
 
   ```powershell
-  python runners/run_monthly_ss_vbdd.py --config configs/example.json --output outputs/vb_monthly
-  python runners/run_monthly_ss_vbdd.py --config configs/example.json --solar temperature_linear --output outputs/vb_linear
-  python runners/run_monthly_ss_vbdd.py --config configs/example.json --utilisation fixed --output outputs/vb_fixed
+  python runners/run_Monthly_SS_VBDD.py --config configs/example.json --output outputs/vb_monthly
+  python runners/run_Monthly_SS_VBDD.py --config configs/example.json --solar temperature_linear --output outputs/vb_linear
+  python runners/run_Monthly_SS_VBDD.py --config configs/example.json --utilisation fixed --output outputs/vb_fixed
   ```
 
   Select `representation=single_zone_collapsed_from_two_zones` in each run's
   `monthly.csv` or `annual.csv`. Each command needs a new output directory.
-- In the [verification workbook](../spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx),
+- In the [verification workbook](<../spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx>),
   set `Settings!B5=1, B6=0` for monthly, `B5=1, B6=1` for linear, and
   `B5=0, B6=0` for fixed. `Calc_Monthly` shows the ratios, `η`, balance
   temperatures, degree days and zone/AHU totals; `Out_Annual` displays the
@@ -394,6 +394,6 @@ zone representation is chosen.
   frozen Python results for each setting.
 
 For the detailed interface and design decisions, see
-[`vbdd_methodology.md`](vbdd_methodology.md). For the complete zone and
+[`vbdd_methodology.md`](<vbdd_methodology.md>). For the complete zone and
 historical-model comparisons, see the
-[accepted shared-energy report](../reports/shared_energy/comparison_report.md).
+[accepted shared-energy report — optional archive](validation_archive.md).

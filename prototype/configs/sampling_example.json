@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "description": "Illustrative paired samples, not calibrated uncertainty distributions. Same physical draws at two heating setpoints.",
+  "study_template": "study_quick.json",
+  "sample_count": 3,
+  "seed": 42,
+  "parameters": {
+    "infiltration_ach": {"distribution": "uniform", "low": 0.3, "high": 0.6},
+    "wwr": {"distribution": "uniform", "low": 0.2, "high": 0.35}
+  },
+  "scenarios": [
+    {"scenario_id": "baseline", "profile_id": "house", "overrides": {"zone_count": 3, "input_mode": "tabular", "heating_setpoint_C": 20, "diagnostics": "core"}},
+    {"scenario_id": "lower_setpoint", "profile_id": "house", "overrides": {"zone_count": 3, "input_mode": "tabular", "heating_setpoint_C": 19, "diagnostics": "core"}}
+  ]
+}

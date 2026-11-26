@@ -37,7 +37,7 @@ class ProjectInputs:
             raise ValueError('Configuration must be a JSON object')
         if configuration.get('schema_version')!='1.0':
             raise ValueError('Expected input schema_version 1.0')
-        allowed = {'schema_version', 'description', 'inputs', 'operating', 'dynamic', 'simplified'}
+        allowed = {'schema_version', 'description', 'inputs', 'operating', 'dynamic', 'simplified', 'shading'}
         if set(configuration) - allowed:
             raise ValueError(f'Unknown configuration fields: {sorted(set(configuration) - allowed)}')
         for section in ['inputs', 'operating', 'dynamic', 'simplified']:
@@ -55,7 +55,9 @@ class ProjectInputs:
         validate_resolution(data['time_steps_per_hour'], data['azimuth_subdivisions'])
         operating=configuration['operating']
         allowed_operating = {'heating_season', 'cooling_season', 'ahu_mode',
-                             'initial_temperature', 'initial_specific_humidity'}
+                             'initial_temperature', 'initial_specific_humidity', 'moisture'}
+        from .moisture import options
+        options(operating.get('moisture'))
         if set(operating) - allowed_operating:
             raise ValueError(f'Unknown operating settings: {sorted(set(operating) - allowed_operating)}')
         for key in ['heating_season','cooling_season','ahu_mode','initial_temperature','initial_specific_humidity']:
@@ -74,7 +76,7 @@ class ProjectInputs:
             raise ValueError('initial_specific_humidity must be non-negative')
         dynamic = configuration['dynamic']
         allowed_dynamic = {'model', 'latent', 'plants', 'sizing', 'dhw_tank', 'pv_battery',
-                           'heating_max_power', 'cooling_max_power'}
+                           'heating_max_power', 'cooling_max_power', 'ideal_load_convective_fraction'}
         if set(dynamic) - allowed_dynamic:
             raise ValueError(f'Unknown dynamic settings: {sorted(set(dynamic) - allowed_dynamic)}')
         if dynamic.get('model') not in ('5R1C', '7R2C', '1C', '2C'):
@@ -89,6 +91,14 @@ class ProjectInputs:
             if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))
                     or not math.isfinite(value) or sign * value < 0):
                 raise ValueError(f'dynamic.{key} must be finite with the correct sign, or null')
+        if 'ideal_load_convective_fraction' in dynamic:
+            fraction = dynamic['ideal_load_convective_fraction']
+            if (isinstance(fraction, bool) or not isinstance(fraction, (int, float)) or not math.isfinite(fraction)
+                    or not 0 <= fraction <= 1):
+                raise ValueError('dynamic.ideal_load_convective_fraction must be a number in [0, 1]')
+            if dynamic.get('plants', False):
+                raise ValueError('dynamic.ideal_load_convective_fraction applies only with plants=false; '
+                                 'system templates carry their own convective fraction')
         simplified = configuration['simplified']
         if set(simplified) - {'zone_mode', 'comparison_mode'}:
             raise ValueError(f"Unknown simplified settings: {sorted(set(simplified) - {'zone_mode', 'comparison_mode'})}")
@@ -100,12 +110,18 @@ class ProjectInputs:
             if not isinstance(data.get(key), str) or not data[key].strip():
                 raise ValueError(f'Missing nonempty input path {key}')
         paths={k:(path.parent/data[k]).resolve() for k in ['geometry','weather_epw','envelopes','schedules','systems']}
+        from .preprocessing.shading import validate_options
+        shading = validate_options(configuration.get('shading'))
+        if shading.get('factors_file'):
+            paths['shading_factors'] = (path.parent/shading['factors_file']).resolve()
         geometry_format=data.get('geometry_format')
         if geometry_format is None:
             geometry_format='tabular' if paths['geometry'].is_dir() else 'geojson'
             data['geometry_format']=geometry_format
         if geometry_format not in {'geojson','tabular'}:
             raise ValueError("inputs.geometry_format must be 'geojson' or 'tabular'")
+        if geometry_format == 'tabular' and shading['mode'] == 'detailed':
+            raise ValueError('Detailed shading requires GeoJSON; tabular accepts off or supplied')
         for key,file in paths.items():
             expected=file.is_dir() if key=='geometry' and geometry_format=='tabular' else file.is_file()
             if not expected:raise FileNotFoundError(f'{key}: {file}')
@@ -124,6 +140,9 @@ class ProjectInputs:
 
     def preprocess(self):
         p=self.paths;cfg=self.configuration['inputs']
+        shading = dict(self.configuration.get('shading', {}))
+        if 'shading_factors' in p:
+            shading['factors_file'] = str(p['shading_factors'])
         preprocess = (
             preprocess_tabular_district
             if cfg['geometry_format']=='tabular'
@@ -131,7 +150,7 @@ class ProjectInputs:
         )
         return preprocess(p['geometry'],p['weather_epw'],p['envelopes'],p['schedules'],
             systems_path=p['systems'],year=cfg['calendar_year'],
-            time_steps_per_hour=cfg['time_steps_per_hour'],azimuth_subdivisions=cfg['azimuth_subdivisions'])
+            time_steps_per_hour=cfg['time_steps_per_hour'],azimuth_subdivisions=cfg['azimuth_subdivisions'], shading=shading)
 
     def hashes(self):
         return {k:_path_hash(p) for k,p in {'configuration':self.config_path,**self.paths}.items()}

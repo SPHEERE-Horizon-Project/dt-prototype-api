@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "description": "CASE_ID synthetic twin (step 5): forward runs with known 'true' parameters for both measured years and the reference year; the Y1/Y2 monthly gas import becomes data/synthetic_observations.csv, the REF run is the true normalised consumption the bridge band must contain.",
+  "runs_csv": "study_truth.csv",
+  "profiles": {
+    "case": {
+      "setup": "setup.json",
+      "workflow": "energy",
+      "engine": "Monthly_SS",
+      "diagnostics": "core"
+    }
+  },
+  "weather": {
+    "Y1": "outputs/weather_Y1/weather.epw",
+    "Y2": "outputs/weather_Y2/weather.epw",
+    "REF": "data/base.epw"
+  },
+  "stop_on_error": true
+}

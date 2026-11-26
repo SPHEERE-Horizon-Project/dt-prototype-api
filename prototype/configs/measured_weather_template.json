@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "description": "UNFILLED TEMPLATE: supply the station's hourly CSV (time, temperature_C, relative_humidity_pct, ghi_Wm2, wind_speed_m_s) before running dt-weather-from-measured.",
+  "measured_csv": "../data/private/station_2023.csv",
+  "base_epw": "../data/examples/ITA_Venezia-Tessera.161050_IGDG.epw",
+  "year": 2023,
+  "clock": {"convention": "civil", "timezone": "Europe/Rome"},
+  "timestamp_convention": "interval_end",
+  "time_shift_min": 0,
+  "max_gap_hours": 3,
+  "irradiance": {"split_model": "erbs", "min_sun_elevation_deg": 5, "max_clearness_index": 1.0}
+}

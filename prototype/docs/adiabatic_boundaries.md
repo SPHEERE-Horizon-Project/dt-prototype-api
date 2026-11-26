@@ -51,7 +51,7 @@ SurfaceSpec("ExtWall", 20.0, azimuth=180.0, tilt=90.0,
 
 Serialized `BuildingGeometry`/`BuildingInput` also retains the field in each
 surface object. GeoJSON/cadastral extrusion still generates its established
-one/two-zone geometry with default boundaries; it does not infer cut surfaces,
+one/two-zone legacy or explicit 1/2/3-zone geometry with default boundaries; it does not infer cut surfaces,
 party walls or arbitrary room subdivisions. Prepare explicit surface tables or
 geometry objects when applying this setting to a subset.
 
@@ -83,7 +83,7 @@ remain unchanged. Monthly_SS_VBDD receives the boundary through its prepared
 monthly inputs for the monthly, linear-solar and fixed-utilisation variants.
 The verification spreadsheets consume prepared monthly coefficients and gains;
 they do not read this surface column directly. See
-[workbook instructions](workbook_instructions.md).
+[workbook instructions](<workbook_instructions.md>).
 
 The flag changes thermal exposure only. Physical surface area, source identity,
 construction and derived glazing are retained. Roof irradiance remains available
@@ -125,4 +125,4 @@ Making half a 100 m2 wall with U=0.5 W/(m2 K) adiabatic changes H from 50 to
 372 kWh in Monthly_SS, Monthly_SS_simplified and Monthly_SS_VBDD.
 
 The implementation report and machine-readable evidence are in
-[the boundary verification report](../reports/adiabatic_boundaries_20261015/implementation_report.md).
+[the boundary verification report — optional archive](validation_archive.md).

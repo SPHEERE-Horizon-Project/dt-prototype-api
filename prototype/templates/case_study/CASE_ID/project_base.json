@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "description": "CASE_ID base project. inputs.geometry is only a placeholder: setup.json holds a parametric building, which replaces it. Weather = measured year 1 (dt-weather-from-measured).",
+  "inputs": {
+    "geometry": "not_used_parametric_building_in_setup.geojson",
+    "geometry_format": "geojson",
+    "weather_epw": "outputs/weather_Y1/weather.epw",
+    "envelopes": "libraries/envelopes.json",
+    "schedules": "libraries/schedules.json",
+    "systems": "libraries/systems.json",
+    "calendar_year": 2022,
+    "time_steps_per_hour": 1,
+    "azimuth_subdivisions": 8
+  },
+  "operating": {
+    "heating_season": [
+      288,
+      120
+    ],
+    "cooling_season": [
+      152,
+      273
+    ],
+    "ahu_mode": "extended",
+    "initial_temperature": 15.0,
+    "initial_specific_humidity": 0.0105
+  },
+  "dynamic": {
+    "model": "5R1C",
+    "latent": false,
+    "plants": false,
+    "sizing": "design_day",
+    "dhw_tank": true,
+    "pv_battery": false
+  },
+  "simplified": {
+    "comparison_mode": "seasonal_ahu",
+    "zone_mode": "sum"
+  }
+}

@@ -17,6 +17,15 @@
     "temperature_C": {
       "type": "number"
     },
+    "humidity_ratio_kg_kg": {
+      "type": "number",
+      "minimum": 0
+    },
+    "humidity_operation": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
     "ghi_Wm2": {
       "anyOf": [
         {

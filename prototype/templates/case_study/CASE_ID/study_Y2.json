@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "description": "CASE_ID, optional: an independent rerun of the year-2 score of calibration_Y1. Copy bridge/estimate.json 'estimate' (full precision) into both rows of study_Y2.csv. Row Y1_repro must reproduce bridge/runs/2022 of calibration_Y1, row Y2 its bridge/runs/2023; align_Y2 then gives the same scores as its holdout.json (0.0 kWh difference in the dry run).",
+  "runs_csv": "study_Y2.csv",
+  "profiles": {"case": {"setup": "setup.json", "workflow": "energy", "engine": "Monthly_SS", "diagnostics": "core"}},
+  "weather": {"Y1": "outputs/weather_Y1/weather.epw", "Y2": "outputs/weather_Y2/weather.epw"},
+  "stop_on_error": true
+}

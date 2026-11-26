@@ -1,0 +1,6 @@
+building_id,net_conditioned_area_m2,source,note
+1,2980.3251953125,building_facts.csv of configs/example.json,Net = gross (NetFloorCoeff absent in the example GeoJSON)
+18,920.057373046875,building_facts.csv of configs/example.json,Net = gross (NetFloorCoeff absent in the example GeoJSON)
+19,1556.1015625,building_facts.csv of configs/example.json,Net = gross (NetFloorCoeff absent in the example GeoJSON)
+20,13459.392578125,building_facts.csv of configs/example.json,Net = gross (NetFloorCoeff absent in the example GeoJSON)
+21,43748.3408203125,building_facts.csv of configs/example.json,Net = gross (NetFloorCoeff absent in the example GeoJSON)

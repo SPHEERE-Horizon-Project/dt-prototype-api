@@ -26,6 +26,7 @@ no code changes required, in either form.
 from __future__ import annotations
 
 import json
+import math
 from ..json_io import load_json
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
@@ -80,7 +81,9 @@ class ConstructionSpec:
     """Multi-layer opaque construction, listed outside → inside (SI units).
 
     Carries everything the simulation layer needs to derive both ISO 13790
-    and VDI 6007 dynamic parameters.
+    and VDI 6007 dynamic parameters. Those calculations work room face first:
+    use :func:`dt_prototype.common.wall_dynamics.room_first`, never reverse
+    ``layers`` ad hoc (docs/wall_dynamic_parameters.md).
     """
 
     name: str
@@ -115,7 +118,10 @@ class ConstructionSpec:
 
     @property
     def u_value_net(self) -> float:
-        """Surface-to-surface transmittance [W/(m2 K)] (no film resistances)."""
+        """Surface-to-surface transmittance [W/(m2 K)] (no film resistances).
+
+        Not the U_c of ISO 13790 solar/sky terms, which use :attr:`u_value`.
+        """
         return 1.0 / self.net_resistance
 
     def to_dict(self) -> dict:
@@ -183,6 +189,17 @@ class WindowSpec:
     shgc: float  # solar heat gain coefficient at normal incidence [-]
     frame_factor: float = 0.2  # frame fraction of the window area [-]
     shading_coef: float = 1.0  # external+internal shading reduction [-]
+    shading_coef_winter: float | None = None
+    shading_coef_summer: float | None = None
+    summer_months: list[int] = field(default_factory=lambda: [5,6,7,8,9])
+
+    def __post_init__(self):
+        for value in (self.shading_coef, self.shading_coef_winter, self.shading_coef_summer):
+            if value is not None and (isinstance(value, bool) or not isinstance(value, (int,float)) or not math.isfinite(value) or not 0 <= value <= 1):
+                raise ValueError("Window shading coefficients must be finite fractions in [0,1]")
+        if (not isinstance(self.summer_months, list) or len(set(self.summer_months)) != len(self.summer_months)
+                or any(type(m) is not int or not 1 <= m <= 12 for m in self.summer_months)):
+            raise ValueError("summer_months must contain unique integer months in [1,12]")
 
     def to_dict(self) -> dict:
         """Plain-dict representation for JSON serialisation."""
@@ -303,6 +320,9 @@ def load_envelope_archetypes(path: str | Path) -> dict[str, EnvelopeArchetype]:
                 shgc=float(window["shgc"]),
                 frame_factor=float(window.get("frame_factor", 0.2)),
                 shading_coef=float(window.get("shading_coef", 1.0)),
+                shading_coef_winter=window.get("shading_coef_winter"),
+                shading_coef_summer=window.get("shading_coef_summer"),
+                summer_months=window.get("summer_months", [5,6,7,8,9]),
             ),
             wwr=float(spec.get("wwr", 0.15)),
             infiltration_ach=float(spec.get("infiltration_ach", 0.3)),

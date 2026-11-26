@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "calibration_id": "CASE_ID_gas_bridge_Y1",
+  "description": "CASE_ID bridge calibration on year 1 with the whole of year 2 held out: the out-of-sample test of the method on this building (holdout.json and bridge/holdout_band.json). Both years are periods so that year 2 is simulated with its own weather; only year-1 months enter the estimate. Freeze the acceptance before running.",
+  "method": "bridge",
+  "setup": "setup_reference.json",
+  "engine": "Monthly_SS",
+  "diagnostics": "core",
+  "representation": "native_single_zone",
+  "measured": {
+    "observations": "data/observations.csv",
+    "clock": {"convention": "standard", "timezone": "Etc/GMT-1"},
+    "series": {
+      "CASE01/gas": {
+        "source_type": "measured",
+        "source_id": "REPLACE_WITH_METER_DATASET_ID",
+        "building_id": "CASE01",
+        "carrier": "natural_gas",
+        "meter_boundary_id": "natural_gas_import"
+      }
+    }
+  },
+  "periods": [
+    {"year": 2022, "weather": {"epw": "outputs/weather_Y1/weather.epw"}},
+    {"year": 2023, "weather": {"epw": "outputs/weather_Y2/weather.epw"}}
+  ],
+  "parameters": [
+    {"name": "infiltration_ach", "low": 0.2, "high": 1.5, "start": 0.5},
+    {"name": "heating_setpoint_C", "low": 18.0, "high": 23.0, "start": 20.0}
+  ],
+  "objective": "bridge_least_squares",
+  "budget": 12,
+  "holdout_months": ["2023-01", "2023-02", "2023-03", "2023-04", "2023-05", "2023-06",
+                     "2023-07", "2023-08", "2023-09", "2023-10", "2023-11", "2023-12"],
+  "tolerance_pct": 1.0,
+  "acceptance": {"maximum_abs_NMBE_pct": 5, "maximum_CV_RMSE_pct": 15, "minimum_holdout_months": 6},
+  "bridge": {
+    "meter_efficiency_relative_sd": 0.05,
+    "weighting": "ols",
+    "covariance": "auto",
+    "partial_months": "auto"
+  }
+}

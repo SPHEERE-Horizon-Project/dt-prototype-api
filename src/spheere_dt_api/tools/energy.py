@@ -46,7 +46,7 @@ def stage(run: Run, values: RequestValues, method: str) -> Job[EnergyMetadata]:
         arguments += vbdd_args(project)
     command = python(
         "-m",
-        "dt_prototype.energy_carriers.cli",
+        "dt_prototype.Energy_carriers.cli",
         "--config",
         str(staged.project_config),
         "--energy-config",

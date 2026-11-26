@@ -55,9 +55,9 @@ tasks:
       # OpenDSM tests need the separate worker environment (see setup:opendsm).
       - >-
         uv run --extra dev pytest -q -p no:cacheprovider -c prototype/pyproject.toml
-        prototype/tests prototype/to_be_integrated/lcc/tests prototype/to_be_integrated/lca/tests
-        prototype/to_be_integrated/circularity/tests
-        {{if not .DT_OPENDSM_PYTHON}}-m "not opendsm"{{end}}
+        prototype/tests prototype/standalone/LCC/tests prototype/standalone/LCA/tests
+        prototype/standalone/Circularity/tests
+        -m "{{if not .DT_OPENDSM_PYTHON}}not opendsm and {{end}}{{if not .DT_BESTEST_WEATHER}}not bestest and {{end}}not bestest_full"
 
   lint:
     desc: Lint the API, helper scripts, and API tests

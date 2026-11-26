@@ -1,54 +1,36 @@
-# Running DT-Prototype: forward, inverse and optional assessment
+# Advanced workflow reference: forward, inverse and assessment
 
-> Lean GitHub distribution: monthly reference fixtures and selected summaries are included. For the complete hourly/Excel evidence and strict 318-table reproduction, follow [validation archive instructions](validation_archive.md).
+For a first building and sequential modelling tests, follow the
+[main walkthrough](<parametric_sequential_runs.md>). This reference covers
+component runners, inverse fitting/prediction, optional assessment and compatible
+energy reuse. These capabilities are broader than the forward-only study wrapper.
 
-This is the current operational guide, updated on 24 October 2026. Run commands
-from `2026_09_23_DT-Prototype`. Existing output directories are protected: choose
-a new name for each run and adjust downstream `results`/`model_dir` paths to match.
-Keep accepted references under `reports/` unchanged.
+## 1. Environment and reading conventions
 
-For the full dependency lock, CI jobs and portable source recipe, see
-[release and CI instructions](release_and_ci.md). Validate inputs first with
-[preflight](input_preflight.md). When measured data become available, use the
-[measured-data template and acceptance procedure](measured_data_validation.md).
+Use the authoritative [installation recipe](<installation.md>). Main-environment
+`python` is shorthand in the commands below; activate it or replace the prefix
+with `.\.venv\Scripts\python.exe`. Add the isolated OpenDSM worker only when
+the selected backend/tests require it. Run from the prototype root. Source-only
+execution additionally needs `PYTHONPATH=src` in the same terminal.
 
-## 1. Install or check the two environments
-
-Python **3.12** is the verified interpreter. Main calculation dependencies are
-pinned in `requirements-verified.txt`; OpenDSM has a separate dependency set.
-The commands below use explicit interpreters, so PowerShell activation is optional.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-verified.txt -e '.[dev]'
-.\.venv\Scripts\python.exe -m pip check
-
-# Required only for OpenDSM billing/hourly:
-python -m venv .venv-opendsm
-.\.venv-opendsm\Scripts\python.exe -m pip install -r requirements-opendsm-verified.txt
-.\.venv-opendsm\Scripts\python.exe -m pip check
-```
-
-For the remaining commands, `python` means the installed main environment's
-interpreter; activate it or replace `python` with `.\.venv\Scripts\python.exe`.
-For a source checkout using an already prepared Python environment, set
-`$env:PYTHONPATH='src'` instead of installing the package. Run OpenDSM through the
-inverse runner; `opendsm_python` selects its isolated worker. Installing OpenDSM
-into the main pandas 3 environment is unsupported by the verified dependency sets.
-
-The full OpenDSM freeze is tested on Windows/Python 3.12. Other platforms and
-Python versions need their own dependency resolution and verification. The
-package's broader Python declaration is not evidence that every combination
-has been tested. No model downloads packages at execution time.
+Choose new output directories and adjust downstream results/model paths to
+match. Only the study wrapper provides verified `--resume`. Keep frozen reports
+unchanged. [Preflight](<input_preflight.md>) checks readiness;
+[validation status](<validation_status.md>) owns current evidence and known limits.
 
 ## 2. Choose the execution path
+
+Use [solver selection](<solver_selection.md>) to choose forward families or
+inverse backends and determine which numerical comparisons answer your question.
+The forward CSV study supports method sweeps; multiple inverse backends can be
+selected within an inverse configuration, outside that study wrapper.
 
 | Goal | Runner / setting | Required inputs |
 | --- | --- | --- |
 | Thermal demand | Individual thermal runner | Shared project JSON, geometry, EPW, schedules, envelope and systems libraries |
-| Thermal plus delivered energy/renewables | `run_energy_carriers.py`, or forward pipeline | Shared project JSON plus energy JSON |
+| Thermal plus delivered energy/renewables | `run_Energy_carriers.py`, or forward pipeline | Shared project JSON plus energy JSON |
 | Energy plus asset assessment | Forward pipeline, `assessment.enabled=true` | Above plus external whole-asset LCC/LCA/MCI results; optional resolved quantities |
-| Fit measured/simulated energy | `run_inverse_models.py`, `operation=fit` | Explicit interval energy, weather, identity, quality and train/validation split |
+| Fit measured/simulated energy | `run_Inverse_models.py`, `operation=fit` | Explicit interval energy, weather, identity, quality and train/validation split |
 | Use an existing fitted model | Same runner, `predict` or `evaluate` | Saved model directory and compatible interval/weather input; evaluate also needs observed targets |
 | Inverse-only orchestration | Pipeline `mode=inverse` | `inverse_config`; no geometry or project energy calculation |
 | Fit results immediately after forward simulation | Forward `analysis.enabled=true` | Inverse configuration with `source.type=energy_run` |
@@ -63,7 +45,7 @@ predicted meter energy must not be passed through conversion/PV matching again.
 For all tested solver variants through the common energy layer:
 
 ```powershell
-python runners/run_pipeline.py --config configs/pipeline_example.json --output outputs/my_forward
+python runners/run_Pipeline.py --config configs/pipeline_example.json --output outputs/my_forward
 ```
 
 The default is forward mode with assessment and inverse analysis disabled.
@@ -75,19 +57,19 @@ choose one family explicitly when comparing another parameter configuration.
 For a single family with energy conversion:
 
 ```powershell
-python runners/run_energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine Dynamic_RC --model 7R2C --output outputs/my_dynamic_energy
-python runners/run_energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine Monthly_SS --output outputs/my_monthly_energy
-python runners/run_energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine Monthly_SS_simplified --zone-mode both --output outputs/my_simplified_energy
-python runners/run_energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine Monthly_SS_VBDD --solar direct --utilisation monthly_balance --output outputs/my_vbdd_energy
+python runners/run_Energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine Dynamic_RC --model 7R2C --output outputs/my_dynamic_energy
+python runners/run_Energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine Monthly_SS --output outputs/my_monthly_energy
+python runners/run_Energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine Monthly_SS_simplified --zone-mode both --output outputs/my_simplified_energy
+python runners/run_Energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine Monthly_SS_VBDD --solar direct --utilisation monthly_balance --output outputs/my_vbdd_energy
 ```
 
 For thermal demand only, use the corresponding runner without `--energy-config`:
 
 ```powershell
-python runners/run_dynamic_rc.py --config configs/example.json --model 5R1C --output outputs/my_dynamic_thermal
-python runners/run_monthly_ss.py --config configs/example.json --output outputs/my_monthly_thermal
-python runners/run_monthly_ss_simplified.py --config configs/example.json --zone-mode both --output outputs/my_simplified_thermal
-python runners/run_monthly_ss_vbdd.py --config configs/example.json --output outputs/my_vbdd_thermal
+python runners/run_Dynamic_RC.py --config configs/example.json --model 5R1C --output outputs/my_dynamic_thermal
+python runners/run_Monthly_SS.py --config configs/example.json --output outputs/my_monthly_thermal
+python runners/run_Monthly_SS_simplified.py --config configs/example.json --zone-mode both --output outputs/my_simplified_thermal
+python runners/run_Monthly_SS_VBDD.py --config configs/example.json --output outputs/my_vbdd_thermal
 ```
 
 Both geometry routes are supported: `example.json` uses GeoJSON and
@@ -97,22 +79,25 @@ requires `schema_version`, `inputs`, `operating`, `dynamic`, `simplified`;
 `description` is optional. Unknown settings, duplicate keys and nonfinite JSON
 numbers are rejected. UTF-8 with or without BOM is accepted for these JSON inputs.
 
-The shared energy boundary requires dynamic `plants=false`, `latent=false`,
+The default sensible shared energy boundary requires dynamic `plants=false`, `latent=false`,
 `pv_battery=false`, and simplified `comparison_mode=seasonal_ahu`. Otherwise
 systems or renewables could be counted twice or the compared loads could differ.
-See [data contracts](data_contracts.md) and [energy methods](shared_energy_layer.md).
+See [data contracts](<data_contracts.md>) and [energy methods](<shared_energy_layer.md>).
+An explicit optional [moisture boundary](<moisture.md>) extends service accounting;
+it has its own controls/validation and is not covered by the sensible workbooks
+or new three-zone sensible parity evidence.
 The EPW simulation calendar remains a complete non-leap year in local standard time.
 
 ## 4. Add LCC, LCA or MCI results
 
 The pipeline **imports and aggregates externally assessed whole-asset values**.
-It does not invoke the standalone factor/cost calculators under `to_be_integrated/`.
+It does not invoke the standalone factor/cost calculators under `standalone/`.
 Those remain available independently. Auto/direct quantities prepare an inventory
 for external valuation; they do not change installed plant in the energy solver.
 
 ```powershell
-python runners/run_asset_quantities.py --inputs configs/asset_quantities_example.json --catalogue configs/asset_catalogue.json --config configs/example.json --output outputs/my_quantities
-python runners/run_pipeline.py --config configs/pipeline_assessment_example.json --output outputs/my_assessed_forward
+python runners/run_Asset_quantities.py --inputs configs/asset_quantities_example.json --catalogue configs/asset_catalogue.json --config configs/example.json --output outputs/my_quantities
+python runners/run_Pipeline.py --config configs/pipeline_assessment_example.json --output outputs/my_assessed_forward
 ```
 
 The second command runs a new Monthly_SS calculation plus illustrative LCC/LCA/MCI
@@ -127,18 +112,18 @@ Use `assessment.modules` to select `LCC`, `LCA`, `MCI`; disable the stage or omi
 it when unused. Match building/asset IDs, quantity units and study/price bases.
 Assessment covers declared assets only. Do not add annual operating values to
 lifetime totals without explicitly accounting for overlap and time basis.
-See [assessment](assessment_integration.md), [quantities](asset_quantities.md)
-and [pipeline contract](pipeline.md).
+See [assessment](<assessment_integration.md>), [quantities](<asset_quantities.md>)
+and [pipeline contract](<pipeline.md>).
 
 ## 5. Fit inverse models
 
 Runnables with supplied synthetic inputs:
 
 ```powershell
-python runners/run_inverse_models.py --config configs/inverse_5p_example.json --output outputs/my_5p_fit
-python runners/run_inverse_models.py --config configs/inverse_billing_example.json --output outputs/my_billing_fit
-python runners/run_inverse_models.py --config configs/inverse_synthetic_example.json --output outputs/my_all_inverse_fit
-python runners/run_pipeline.py --config configs/pipeline_inverse_example.json --output outputs/my_inverse_pipeline
+python runners/run_Inverse_models.py --config configs/inverse_5p_example.json --output outputs/my_5p_fit
+python runners/run_Inverse_models.py --config configs/inverse_billing_example.json --output outputs/my_billing_fit
+python runners/run_Inverse_models.py --config configs/inverse_synthetic_example.json --output outputs/my_all_inverse_fit
+python runners/run_Pipeline.py --config configs/pipeline_inverse_example.json --output outputs/my_inverse_pipeline
 ```
 
 The all-backend example includes 5P, billing, hourly nonsolar and hourly solar,
@@ -215,7 +200,7 @@ prediction dataset. For forecasting, blank `energy_kWh` and use `split=predict`.
 For scoring, set `operation=evaluate` and supply eligible observed energy.
 Both operations load saved models without refitting. Omitting `models` loads
 each series' available artifacts; explicitly requested missing models fail visibly.
-Identity and clock must match training. See [the full inverse contract](inverse_models.md).
+Identity and clock must match training. See [the full inverse contract](<inverse_models.md>).
 
 ## 7. Inspect results and verify a release
 
@@ -231,27 +216,18 @@ Processing success does not imply model qualification, measured accuracy or comp
 asset coverage. Inspect missing/failed models and use the same physical boundary
 and interval resolution when comparing scores. The supplied hourly grid-import
 cases now complete for all five buildings with the recorded
-[OpenDSM metrics compatibility fix](opendsm_compatibility.md). Affected fits
+[OpenDSM metrics compatibility fix](<opendsm_compatibility.md>). Affected fits
 remain flagged for review; native uncertainty remains missing in these cases.
 
-For a fresh review, choose unused output and evidence directories:
+For modelling checks and input-route comparisons, use the
+[sequential test tiers](<sequential_validation.md>). Developer regression and
+release procedures are in [development](<development.md>) and [release/CI](<release_and_ci.md>).
+Do not use a fixed test count copied from an earlier report. The
+[validation-status page](<validation_status.md>) identifies current captured JUnit,
+numerical results and historical-reference differences. A frozen-reference
+reproduction is not currently an expected-green check: allowing source changes
+does not waive the disclosed inventory or humidity/latent diagnostic differences.
 
-```powershell
-python -m pytest -q -p no:cacheprovider --junitxml=outputs/my_checks/tests.xml
-python -m dt_prototype.monthly_ss_simplified.model3.test_model3
-python scripts/verify_assessments.py --output outputs/my_checks/assessments.json
-python scripts/verify_reproduction.py --reference validation_archive/reports/shared_energy --candidate outputs/my_forward/energy --allow-code-changes --output outputs/my_checks/reproduction.json
-python scripts/audit_shared_energy_delivery.py --output outputs/my_forward/energy --config configs/example.json --pytest-xml outputs/my_checks/tests.xml
-python scripts/verify_release.py --energy-results outputs/my_forward/energy --expected-tests 506 --output outputs/my_checks/release.json
-```
-
-The current suite has 503 tests plus three subtests: 506 JUnit records, with the
-OpenDSM environment installed. Optional native-worker tests skip when it is absent;
-the full release check requires zero skips. The release command is for the supplied
-all-engine baseline (612 months), not an arbitrary building dataset. Its default
-source is historical and deliberately fails if current source hashes differ.
-Pass a fresh baseline as shown; never rewrite historical manifests to bypass it.
-The workbook checks compare hashes/cached results with retained native Excel
-evidence; they do not perform a new Excel recalculation.
-
-Current implementation: [findings and evidence](reliability_improvements_20261023.md).
+The release verifier targets a declared baseline and retained artifact contract,
+not arbitrary building inputs. Its workbook checks inspect hashes/cached states,
+not a new native Excel recalculation.

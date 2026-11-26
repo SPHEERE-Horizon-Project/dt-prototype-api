@@ -49,7 +49,7 @@ SURFACE_FIELDS = (
     "tilt_deg",
 )
 # Optional on read so all existing seven-column files remain valid.
-OPTIONAL_SURFACE_FIELDS = ("boundary_condition",)
+OPTIONAL_SURFACE_FIELDS = ("boundary_condition", "surface_id")
 
 
 def _read_rows(path: Path, required_fields: tuple[str, ...]) -> list[dict[str, str]]:
@@ -160,6 +160,7 @@ def load_district_tables(directory: str | Path) -> list[BuildingGeometry]:
                     azimuth=_number(row, "azimuth_deg", surface_path, row_number),
                     tilt=_number(row, "tilt_deg", surface_path, row_number),
                     boundary_condition=_boundary_condition(row, surface_path, row_number),
+                    surface_id=row.get("surface_id") or f"{zone_id}:{surface_index}",
                 ),
             )
         )
@@ -205,6 +206,9 @@ def load_district_tables(directory: str | Path) -> list[BuildingGeometry]:
                 )
             )
 
+        floors = _integer(row, "n_floors", building_path, row_number, minimum=1)
+        if sum(zone.n_floors for zone in zones) != floors:
+            raise ValueError(f"{building_path}:{row_number}: zone floor counts must sum to building n_floors")
         geometries.append(
             BuildingGeometry(
                 name=building_name,
@@ -213,7 +217,7 @@ def load_district_tables(directory: str | Path) -> list[BuildingGeometry]:
                 heating_system=_text(row, "heating_system", building_path, row_number),
                 cooling_system=_text(row, "cooling_system", building_path, row_number),
                 solar_technologies=str(row.get("solar_technologies", "")).strip(),
-                n_floors=_integer(row, "n_floors", building_path, row_number, minimum=1),
+                n_floors=floors,
                 height=_number(row, "height_m", building_path, row_number, positive=True),
                 footprint_area=_number(
                     row, "footprint_area_m2", building_path, row_number, positive=True
@@ -293,5 +297,6 @@ def write_district_tables(
                             "azimuth_deg": repr(surface.azimuth),
                             "tilt_deg": repr(surface.tilt),
                             "boundary_condition": surface.boundary_condition,
+                            "surface_id": surface.surface_id or f"{zone.zone_label}:{surface_index}",
                         }
                     )

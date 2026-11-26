@@ -3,8 +3,8 @@
 Historical run paths below refer to archived evidence. Current commands are in the root README.
 
 The October extension preserves these thermal decisions and adds the optional
-[shared energy architecture](architecture.md), [energy data contracts](data_contracts.md)
-and [monthly workbook editions](workbook_instructions.md). Legacy Model 3
+[shared energy architecture](<architecture.md>), [energy data contracts](<data_contracts.md>)
+and [monthly workbook editions](<workbook_instructions.md>). Legacy Model 3
 technical-system functions are not combined with shared-layer conversion.
 
 # Scientific and integration decision log
@@ -31,7 +31,8 @@ either physics engine.
   Preserve Model 3 `reference_outputs/` and the semi-stationary tests/output
   fixtures unchanged.
 - **Evidence:** Both original suites pass; every imported CSV fixture
-  regenerates byte-for-byte. Current hashes are checked by `scripts/verify_release.py`.
+  regenerates byte-for-byte. Current hashes were checked by `scripts/verify_release.py`
+  (not in this repository).
 - **Consequence:** Future equation or adapter changes require new regression
   tests and must not rewrite these fixtures.
 
@@ -197,6 +198,16 @@ either physics engine.
   method/scenario, not a silent replacement.
 
 ### D-014 — Solar position, transposition, and shading convention
+
+**2026-11-05 amendment:** The unshaded baseline below remains reproducible.
+Optional `off`/`supplied`/`detailed` direct-beam shading and seasonal window
+coefficients now share one preprocessing path across all engines. See
+[shading method and input contract](<shading.md>). Detailed mode uses spatial
+GeoJSON geometry and sampled visibility; supplied factors also work with
+tabular inputs. The original EUReCA 1C opaque multiplier is corrected to act
+on direct radiation only, matching 2C. No global-radiation shading multiplier
+is introduced. The default VBDD route retains post-shading monthly gains;
+temperature-linear solar remains an explicitly identified approximation.
 
 - **Status:** `DECIDED` for the first integrated release
 - **Observed:** The received path replaces `pvlib` with internal solar geometry

@@ -1,14 +1,27 @@
 # Creating and extending a DT-Prototype building dataset
 
+This is the detailed dataset/library reference. For first use, follow the
+[main walkthrough](<parametric_sequential_runs.md>); see [solver selection](<solver_selection.md>)
+for method choice and the [glossary](<modelling_glossary.md>) for file roles.
+
+For a quick single-building route, start with the new
+[parametric generator](<parametric_sequential_runs.md>): it writes these tables
+from footprint, aspect ratio, storeys, height and explicit zone count.
+The [shape catalogue](<parametric_footprints.md>) adds L/H/T/U/courtyard plates
+with explicit wing proportions; surveyed irregular footprints can use GeoJSON. The same
+setup can become a CSV sequence of weather/design/method variations. The
+[test-selection guide](<sequential_validation.md>) defines comparisons for both
+formats. Manual tables remain useful for surveyed or irregular inputs.
+
 This tutorial covers physical simulation inputs. Measured-energy inputs and
-the full execution sequence are described in [running forward and inverse](running_forward_and_inverse.md).
+advanced execution paths are described in [running forward and inverse](<running_forward_and_inverse.md>).
 
 For consumption as well as thermal demand, supply a separate validated
 `energy_config` with technology assignments for every building ID and explicit
-carrier/renewable assumptions. See [energy contracts](data_contracts.md) and
-[shared-energy commands](shared_energy_layer.md). Geometry/weather/schedule
+carrier/renewable assumptions. See [energy contracts](<data_contracts.md>) and
+[shared-energy commands](<shared_energy_layer.md>). Geometry/weather/schedule
 changes require fresh preprocessing and a new run; regenerate the
-[verification workbooks](workbook_instructions.md) from that run rather than
+[verification workbooks](<workbook_instructions.md>) from that run rather than
 editing frozen Python reference cells.
 
 This tutorial shows how to create a new building dataset, reuse weather and
@@ -82,7 +95,7 @@ coordinates; preserve the source GeoJSON under `data/raw/` if GIS traceability
 matters.
 
 Use a non-leap calendar year and the supported timestep settings in the
-[input contract](data_contracts.md#supported-calendar-and-controls). Leap-year
+[input contract](<data_contracts.md#supported-calendar-and-controls>). Leap-year
 EPWs and a leap-year calendar are currently rejected. Check local-standard-time
 and weekday assumptions when reusing typical-year weather for another year.
 
@@ -141,8 +154,10 @@ building_id,zone_id,zone_name,end_use,n_floors,net_floor_area_m2,volume_m3
 campus_a_001,single,Library,services,1,100.0,300.0
 ```
 
-The current engines support one zone or the established independent two-zone
-representation. A two-zone building normally has `upper` and `lower` rows.
+The current engines support one zone or independent 2/3-zone floor groups.
+A two-zone building normally has `upper` and `lower` rows; three zones add
+`middle`, representing every intermediate floor. The group floor counts must
+sum to building floor count. See [explicit grouping and interface mass](<zone_representation.md>).
 The building-level envelope and systems apply to both zones, while each zone
 may reference a different end-use schedule. Inter-zone heat transfer is not
 modelled in this representation.
@@ -190,7 +205,7 @@ surface: it is treated as unmodelled/adiabatic by the current implementation.
 For a selected wall, floor or roof elsewhere, explicitly set the optional
 `boundary_condition` column to `adiabatic`; do not rename the surface type just
 to disable heat exchange. Split a partly exposed surface into separate records.
-The [adiabatic boundary guide](adiabatic_boundaries.md) explains examples,
+The [adiabatic boundary guide](<adiabatic_boundaries.md>) explains examples,
 renewable/inventory separation and unsupported fully enclosed dynamic zones.
 
 ## 4. Check geometry consistency
@@ -260,7 +275,7 @@ Retain and review the remaining groups from the example configuration:
 - `operating`: heating and cooling day-of-year intervals, AHU mode and initial
   temperature/humidity;
 - `dynamic`: RC model, latent and plant switches, sizing, DHW tank and battery;
-- `simplified`: Model 3 comparison mode and zone representation.
+- `simplified`: Monthly_SS_simplified comparison mode and zone representation.
 
 These settings affect scientific meaning and should not be inherited merely
 because the paths work. Record dataset-specific choices in the metadata and,
@@ -282,9 +297,9 @@ an implausible storey height or an inappropriate library assignment.
 Run each required representation into a new output directory:
 
 ```powershell
-python runners/run_dynamic_rc.py --config configs/campus_a_v001.json --output outputs/campus_a_v001_dynamic --model 5R1C
-python runners/run_monthly_ss.py --config configs/campus_a_v001.json --output outputs/campus_a_v001_Monthly_SS
-python runners/run_monthly_ss_simplified.py --config configs/campus_a_v001.json --output outputs/campus_a_v001_simplified --zone-mode sum
+python runners/run_Dynamic_RC.py --config configs/campus_a_v001.json --output outputs/campus_a_v001_dynamic --model 5R1C
+python runners/run_Monthly_SS.py --config configs/campus_a_v001.json --output outputs/campus_a_v001_Monthly_SS
+python runners/run_Monthly_SS_simplified.py --config configs/campus_a_v001.json --output outputs/campus_a_v001_simplified --zone-mode sum
 ```
 
 Check `manifest.json` for input hashes, resolved settings, status and failed
@@ -321,7 +336,7 @@ Keep the received GeoJSON under `data/raw/`. It must be a FeatureCollection
 with Polygon or MultiPolygon coordinates in a projected metre-based CRS. The
 current reader uses properties including `id`, `Name`, `Envelope`, `End Use`,
 `Height`, `Floors`, `Heating System`, `Cooling System` and optional solar and
-upper/lower end-use fields.
+lower/middle/upper end-use fields and explicit `Zone Count`.
 
 It can be used directly with `geometry_format: "geojson"`, or converted once
 to the normalized tables for review and incremental editing:
@@ -335,7 +350,7 @@ write_district_tables(geometries, "data/processed/campus_a/v001/geometry")
 ```
 
 The writer refuses to overwrite existing tables. Review the derived footprint,
-wall orientations, floor areas, volumes and one/two-zone split before accepting
+wall orientations, floor areas, volumes, interface-mass convention and 1/2/3-zone split before accepting
 them as processed input.
 
 ## 10. Minimum acceptance checklist
@@ -347,13 +362,13 @@ A dataset is ready for comparative model runs when:
 - units and conditioned boundaries are documented;
 - envelope, schedule and system names resolve to reviewed library records;
 - weather location, year convention and aggregation assumptions are declared;
-- one-zone or two-zone representation is intentional;
+- the 1/2/3-zone grouping and sum/collapsed representation are intentional;
 - the configuration records all scientific switches explicitly;
 - preprocessing and relevant automated tests pass;
 - each engine writes a complete manifest with no unexplained failed building;
 - changes from the preceding dataset version are reviewed building by building.
 
-The formal field contract is in [data contracts](data_contracts.md). Model
+The formal field contract is in [data contracts](<data_contracts.md>). Model
 differences should be described as comparison or cross-model verification.
 Calibration requires a declared calibration subset, and validation requires
 untouched observations or an independent reference case.

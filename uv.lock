@@ -107,7 +107,7 @@ wheels = [
 
 [[package]]
 name = "dt-prototype"
-version = "0.5.1"
+version = "0.7.0"
 source = { directory = "prototype" }
 dependencies = [
     { name = "jsonschema" },
@@ -121,12 +121,14 @@ requires-dist = [
     { name = "jsonschema", specifier = ">=4.18,<5" },
     { name = "matplotlib" },
     { name = "numpy" },
+    { name = "openpyxl", marker = "extra == 'asset-inputs'" },
     { name = "openpyxl", marker = "extra == 'dev'" },
+    { name = "openpyxl", marker = "extra == 'kpi-inputs'" },
     { name = "openpyxl", marker = "extra == 'quantity-inputs'" },
     { name = "pandas" },
     { name = "pytest", marker = "extra == 'dev'" },
 ]
-provides-extras = ["dev", "quantity-inputs"]
+provides-extras = ["dev", "quantity-inputs", "asset-inputs", "kpi-inputs"]
 
 [[package]]
 name = "et-xmlfile"

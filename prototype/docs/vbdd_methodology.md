@@ -1,14 +1,14 @@
 # Monthly_SS_VBDD v2: method, interfaces and migration decisions
 
 The thermal equations below remain the Monthly_SS_VBDD core. The optional
-[shared energy layer](shared_energy_layer.md) applies systems, renewables and
-carrier impacts after it. The [current workbook editions](workbook_instructions.md)
+[shared energy layer](<shared_energy_layer.md>) applies systems, renewables and
+carrier impacts after it. The [current workbook editions](<workbook_instructions.md>)
 extend the original thermal workbook through that boundary. The equations below
 document the retained thermal core and its current verification boundary.
 
 ## Purpose and continuity
 
-`src/dt_prototype/monthly_ss_vbdd` is the new thermal-demand component of `energy_model`.
+`src/dt_prototype/Monthly_SS_VBDD` is the new thermal-demand component of `energy_model`.
 It consumes the prototype's shared geometry, envelope, schedules, weather and
 operating seasons. It complements `monthly` and `integration`; neither existing
 solver is changed. The complete spreadsheet-preserving v1 package remains in
@@ -16,10 +16,12 @@ the parent `energy_model` directory as an auditable legacy implementation.
 Physical equality between related methods is distinguished from independent
 physical validation throughout the outputs.
 
-The calculation boundary is useful **sensible** demand. Positive heating and
+The default calculation boundary is useful **sensible** demand. Positive heating and
 cooling magnitudes are reported separately for the thermal zone and AHU coil,
-then added. There is no latent load, plant efficiency, fuel, electricity, DHW,
-renewable generation, cost or embodied impact in this version. Zones are
+then added. The optional [moisture component](<moisture.md>) now adds explicitly
+separate humidification/dehumidification and AHU coil adjustments. They do not
+enter sensible utilisation or the solar fit. Plant efficiency, fuel, electricity,
+DHW, renewables and costs remain in the downstream shared energy layer. Zones are
 independent and adiabatically separated, matching the supplied reference cases.
 
 ## Literature and formula reconciliation
@@ -187,7 +189,7 @@ table into a portfolio total.
 ## Verification and deliverables
 
 The supplied `comparison_report.md` remains unmodified. Fresh QSS and seasonal
-AHU Model 3 executions reproduce its 30 annual values within 0.00501 MWh (the
+AHU Monthly_SS_simplified executions reproduce its 30 annual values within 0.00501 MWh (the
 report displays 0.01 MWh). Historical dynamic figures are retained separately
 with that precision; their underlying hourly results were not supplied/rerun.
 The new comparison exports all individual, independent-sum and collapsed
@@ -196,7 +198,7 @@ minus fitted power. Cross-model differences are candidate minus QSS, with QSS
 as the percentage denominator. Fit flags and missing-regime warnings are kept.
 These are in-sample fits of 12 simulated months, not metered calibration tests.
 
-The new workbook follows Model 3 styling (amber inputs, blue imported
+The new workbook follows Monthly_SS_simplified styling (amber inputs, blue imported
 references, green outputs). It contains all 156 entity/month rows, explicit
 intermediates and 22 Python comparison quantities, switching among four
 default utilisation/solar combinations. Native Excel verification changes
@@ -206,12 +208,13 @@ unit. Text matches exactly. Python snapshots do not update when workbook inputs
 change, so intentional differences remain visible.
 
 The clean release retains the final recalculated workbook at
-[`spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx`](../spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx)
+[`spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx`](<../spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx>)
 and the complete native Excel evidence at
-[`reports/workbooks/workbook_validation.md`](../reports/workbooks/workbook_validation.md).
+[`reports/workbooks/workbook_validation.md`](<../reports/workbooks/workbook_validation.md>).
 Construction intermediates and one-off build tools remain in the user's backup.
-Run `python scripts/verify_release.py` to verify the retained workbook identity
-and saved formula-check state.
+`scripts/verify_release.py`, which verified the retained workbook identity and saved
+formula-check state, is not in this repository; the workbook hashes are in
+`spreadsheets/WORKBOOK_MANIFEST.json`.
 
 ## Deliberate differences from the v1 spreadsheet
 

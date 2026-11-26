@@ -1,23 +1,82 @@
 # Monthly thermal and shared-energy verification workbooks
 
-> Lean GitHub distribution: monthly reference fixtures and selected summaries are included. For the complete hourly/Excel evidence and strict 318-table reproduction, follow [validation archive instructions](validation_archive.md).
+> **Current edition: v0.7.0** in [`spreadsheets/v0.7.0/`](../spreadsheets/v0.7.0/README.md)
+> (unshaded and shaded), built and verified on 15 November 2026 for dt-prototype
+> 0.7.0 after the 5R1C heat-capacity correction
+> ([record](../reports/workbooks/verification_v070_20261115.json)); the v0.6.0 edition
+> of 12 November ([record](../reports/workbooks/verification_v060_20261112.json)) is
+> historical. Sheets,
+> formulas and instructions below apply unchanged; only prepared inputs, frozen
+> references and provenance cells differ. The files linked in the sections below
+> are the historical **v0.5.1** edition; do not use their frozen references as
+> v0.6.0 expected values. Regenerate future editions with
+> [`scripts/workbook_edition`](../scripts/workbook_edition/README.md).
 
-The optional [inverse-model layer](inverse_models.md) consumes exported interval
+## Re-verification and metadata update — 12 November 2026
+
+All six workbooks were re-verified against the current source in the exact
+locked environment. Stored `Energy_Reference` values: 83,640 comparisons with
+fresh Python, zero mismatches. Native Excel 16 full recalculation of ten copies,
+including the three supported VBDD variants: zero formula errors, live
+`Energy_Monthly` values match fresh Python in 83,640 comparisons, and every
+`Energy_Check`, VBDD `Check` and simplified `Check_Reproduction` status is PASS.
+A read-only input perturbation produced the expected `DIFFERENCE` rows.
+The stale simplified kernel hash/model name (`README!A7:B7, B19, B37`) and the
+evidence pointer `Energy_Guide!B20` were corrected and a dated statement was
+added in `Energy_Guide!A27:B27`; a 386,566-cell audit confirmed no other change.
+See the [review](review_20261112.md) and
+[record](../reports/workbooks/verification_20261112.json). The workbooks reproduce
+the current software, including the physics deviations listed in the review.
+
+## Fresh verification — 11 November 2026
+
+All six files were freshly recalculated read-only in Excel and their stored
+monthly references compared with new current-source Python results: 83,640
+comparisons, zero mismatches. This verifies the original five-building cases.
+The simplified workbook source-hash labels were then dated (updated on 12 November), and newer shape/three-zone
+layouts are not independently qualified in Excel. See the
+[naming definition, check scope and freshness findings](<naming_and_workbook_review.md>).
+
+## Shading edition — 2026-11-05
+
+Updated, separately versioned copies of all three workbooks are in
+[the shading workbook folder](<../spreadsheets/shading_20261105>).
+They use the five original case-study buildings with detailed direct-beam
+shading (5 m spacing, six samples per axis), refreshed prepared net solar gains,
+renewable production, VBDD solar fits and frozen Python verification values.
+The original files in spreadsheets/ are preserved as unshaded baselines.
+
+The new Shading worksheet exposes per-surface monthly unshaded/shaded beam and
+global irradiation and live energy-ratio formulas. Existing monthly thermal
+and energy formulas are preserved. Excel does not perform geometric visibility:
+geometry, climate, sampling or seasonal-window changes require preprocessing.
+See [the full method/input contract](<shading.md>) and
+[implementation and numerical results — optional archive](validation_archive.md).
+
+All three copies were recalculated in native Excel 16, tested with a solar-input
+perturbation, restored, saved and reopened. VBDD direct monthly, temperature-linear
+monthly and fixed direct variants were checked. Formula errors: zero. Maximum
+monthly energy residual against Python: 1.1642e-10. The semantic preservation
+audit found no unexpected changes to existing cell values/formulas; original
+workbook SHA-256 hashes are unchanged. Full native and preservation evidence is
+in reports/shading_20261105/delivery_audit.json.
+
+The optional [inverse-model layer](<inverse_models.md>) consumes exported interval
 energy and weather after simulation. Existing verification workbooks and their
 thermal, carrier and renewable formulas are unchanged. Statistical fitted values
 and residuals are delivered as CSVs/figures, with model artifacts and diagnostics;
 they are not inserted into the physical calculation sheets or used to alter
 their frozen reference values.
 
-The current editions are in [spreadsheets](../spreadsheets/). They extend the thermal verification to building systems, carriers, renewables, primary energy, carbon and energy cost. The final simplified and Monthly_SS_VBDD editions contain the preserved thermal sheets together with the new shared-energy sheets.
+The unshaded baseline editions are in [spreadsheets](<../spreadsheets>); the separately versioned shaded editions are linked above. They extend the thermal verification to building systems, carriers, renewables, primary energy, carbon and energy cost. The final simplified and Monthly_SS_VBDD editions contain the preserved thermal sheets together with the new shared-energy sheets.
 
 | Workbook | Thermal calculation | Representations / monthly rows |
 |---|---|---|
-| [Monthly_SS + energy](../spreadsheets/DT_Prototype_Monthly_SS_Energy.xlsx) | Direct semi-stationary loss/gain balance, prepared monthly moments | Four independent two-zone buildings plus one native single-zone building; 108 thermal zone-months → 60 building-months |
-| [Monthly_SS_simplified + energy](../spreadsheets/DT_Prototype_Monthly_SS_simplified_Energy.xlsx) | Simplified semi-stationary seasonal-AHU formulas, historically called Model 3 | Original 156 thermal case-months; independent-zone sum/native single zone and four collapsed alternatives → 108 building-months |
-| [Monthly_SS_VBDD + energy](../spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx) | Retained Monthly_SS_VBDD formulas with live variant controls | Original 156 thermal case-months; 108 building-months per selected variant; monthly, linear and fixed energy references |
+| [Monthly_SS + energy](<../spreadsheets/DT_Prototype_Monthly_SS_Energy.xlsx>) | Direct semi-stationary loss/gain balance, prepared monthly moments | Four independent two-zone buildings plus one native single-zone building; 108 thermal zone-months → 60 building-months |
+| [Monthly_SS_simplified + energy](<../spreadsheets/DT_Prototype_Monthly_SS_simplified_Energy.xlsx>) | Simplified monthly semi-stationary seasonal-AHU formulas | Original 156 thermal case-months; independent-zone sum/native single zone and four collapsed alternatives → 108 building-months |
+| [Monthly_SS_VBDD + energy](<../spreadsheets/DT_Prototype_Monthly_SS_VBDD_Energy.xlsx>) | Retained Monthly_SS_VBDD formulas with live variant controls | Original 156 thermal case-months; 108 building-months per selected variant; monthly, linear and fixed energy references |
 
-The calculation boundary is **useful sensible zone demand plus separate net sensible AHU demand**, followed by shared systems and a building electricity meter. There is no collapsed QSS implementation in this delivery. Dynamic results are compared in the [Python validation report](../reports/shared_energy/comparison_report.md); these workbooks do not claim to reproduce a dynamic time integration.
+The calculation boundary is **useful sensible zone demand plus separate net sensible AHU demand**, followed by shared systems and a building electricity meter. There is no collapsed QSS implementation in this delivery. Dynamic results are compared in the [Python validation report — optional archive](validation_archive.md); these workbooks do not claim to reproduce a dynamic time integration.
 
 The optional geometry `boundary_condition=adiabatic` is processed in Python
 before these workbooks' monthly inputs are prepared. It changes transmission,
@@ -27,7 +86,7 @@ raw surface geometry or this new column. To verify a new subset, prepare its
 monthly inputs and create a separately labelled verification case/reference;
 do not edit the frozen baseline or treat the new geometry as already verified.
 The existing baseline workbooks and formulas are unchanged. See
-[adiabatic boundary instructions](adiabatic_boundaries.md).
+[adiabatic boundary instructions](<adiabatic_boundaries.md>).
 
 ## Open, inspect and change a scenario
 
@@ -67,7 +126,7 @@ The original thermal sheets retain their historical instructions and reference v
 | `Energy_Check` | Excel-minus-Python differences and tolerance status; terminal audit with no output dependencies |
 | `Energy_Guide` | Embedded scope, source map, limits and instructions |
 
-Original Model 3 fields and equations are documented in [spreadsheet methodology](spreadsheet_methodology.md). Original Monthly_SS_VBDD fields and equations are documented in [Monthly_SS_VBDD methodology](vbdd_methodology.md) and [the three variants](vbdd_three_collapsed_approaches.md). Their individual-zone thermal rows remain available. Zone service allocations and ancillary quantities are in the Python report's zone appendices; PV/import/export are building-meter quantities, not fabricated per-zone meters.
+Original Monthly_SS_simplified fields and equations are documented in [spreadsheet methodology](<spreadsheet_methodology.md>). Original Monthly_SS_VBDD fields and equations are documented in [Monthly_SS_VBDD methodology](<vbdd_methodology.md>) and [the three variants](<vbdd_three_collapsed_approaches.md>). Their individual-zone thermal rows remain available. Zone service allocations and ancillary quantities are in the Python report's zone appendices; PV/import/export are building-meter quantities, not fabricated per-zone meters.
 
 ## Equations exposed in the new sheets
 
@@ -117,12 +176,11 @@ To refresh the delivered reference pack, first produce and audit a new shared-en
 
 The cleaned release retains the final workbooks and their native Excel evidence,
 without the one-time construction intermediates. Verify the accepted artifacts
-from the prototype root after the fresh run and audit steps in the
-[operational guide](running_forward_and_inverse.md):
-
-```powershell
-python scripts/verify_release.py --energy-results outputs/my_forward/energy --expected-tests 506 --output outputs/my_checks/release.json
-```
+using the [fresh baseline and release-audit procedure](<release_and_ci.md#fresh-numerical-baseline-and-release-audit>).
+It attaches actual JUnit evidence and derives the expected record count from
+that file. A newly prepared single building does not satisfy the five-building
+release contract. [Validation status](<validation_status.md>) distinguishes
+current numerical evidence from historical frozen-reference differences.
 
 The retained evidence records how native Excel recalculated every variant,
 exercised meaningful perturbations, restored the baseline, scanned errors and
@@ -130,13 +188,13 @@ saved/reopened the files. Normal Excel saving rewrites package XML, so semantic
 formula/value, chart and validation checks supplemented the package-preservation
 audit. Python runtime never reads workbook predictions or requires Excel.
 
-The acceptance evidence is [workbook_validation.md](../reports/workbooks/workbook_validation.md), `native_excel_summary.json`, `native_excel_comparison.csv`, `preservation.json` and `workbook_manifest.json` in the same report folder. Use numeric tolerance 1e−6 + 1e−9 × |reference|; text/categories match exactly. Formula-length limits, error scans, lookup uniqueness and live input propagation are part of verification.
+The acceptance evidence is [workbook_validation.md](<../reports/workbooks/workbook_validation.md>), `native_excel_summary.json`, `native_excel_comparison.csv`, `preservation.json` and `workbook_manifest.json` in the same report folder. Use numeric tolerance 1e−6 + 1e−9 × |reference|; text/categories match exactly. Formula-length limits, error scans, lookup uniqueness and live input propagation are part of verification.
 
 Current factors and prices are illustrative. Monthly mean performance is an approximation and generally differs from summing dynamic E/p(T). Polynomial positivity is validated over the complete domain in Python; Excel checks evaluated temperatures, so revalidate any edited curve with `EnergyConfig` before deployment. No ISO-standard matching conformance, measured-consumption accuracy, batteries, latent demand or gross AHU reheat is claimed.
 
 ## Standalone assessment companions
 
-The optional [simulation pipeline](pipeline.md) consumes the existing external
+The optional [simulation pipeline](<pipeline.md>) consumes the existing external
 whole-asset result CSV and optional resolved inventory; it does not execute
 these standalone workbook/calculation engines. No formula changes are needed
 in the monthly or standalone workbooks for the pipeline switch. Prepare/edit
@@ -144,15 +202,22 @@ quantities through the existing JSON/Excel quantity workflow, calculate asset
 totals externally, and return them with matching identities/units. The new
 matched CSV examples are orchestration fixtures, not revised Excel predictions.
 
-LCC, LCA and Circularity workbooks remain under `to_be_integrated/`. LCC/LCA use
+LCC, LCA and Circularity workbooks remain under `standalone/`. LCC/LCA use
 base quantity × sizing factor = assessed quantity. Their source benchmark keeps
 the DHW heat-pump quantity as `unit`, with compatible per-unit factors; the prior
 kW reinterpretation has been corrected. Changing to a capacity basis requires
 explicit design inputs and compatible external factors. PV remains installed kW.
 
-The [15 October audit](code_audit_20261015.md) changed five unit/note cells across
+The [15 October audit — optional archive](validation_archive.md) changed five unit/note cells across
 LCC/LCA, with no formula changes, retaining all 26 benchmark checks.
 `python scripts/verify_assessments.py` checks saved workbook and Python results.
 This audit used Artifact Tool recalculation, error scans and visual inspection;
 it did not repeat native Excel automation. Earlier native Excel evidence for
 the three monthly energy workbooks remains a separate unchanged record.
+
+## Editable asset input workbooks
+
+The [asset characterisation template and worked example](<asset_characterisation.md>)
+are user input tables for LCC/LCA/MCI. They complement the existing quantity
+input workbook. They are distinct from the six fixed thermal/energy verification
+workbooks described above; none of those frozen files was changed.

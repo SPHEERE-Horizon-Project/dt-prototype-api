@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "description": "Used by recipe_example.json: fit 5p_monthly to the monthly grid import of a forward run. source.results is set by the recipe.",
+  "operation": "fit",
+  "source": {
+    "type": "energy_run",
+    "results": "set-by-recipe",
+    "project_config": "example.json",
+    "resolution": "monthly",
+    "target": "grid_import_kWh",
+    "models": [
+      "Monthly_SS"
+    ]
+  },
+  "models": [
+    "5p_monthly"
+  ]
+}

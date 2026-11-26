@@ -1,0 +1,4 @@
+run_id,profile_id,weather_id,calendar_year,infiltration_ach,heating_setpoint_C
+truth_Y1,case,Y1,2022,0.8,21.0
+truth_Y2,case,Y2,2023,0.8,21.0
+truth_REF,case,REF,2025,0.8,21.0

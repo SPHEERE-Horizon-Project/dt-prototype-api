@@ -1,0 +1,13 @@
+series_id,interval_start,interval_end,energy_kWh,split,quality
+CASE01/gas,2025-01-01,2025-02-01,,predict,valid
+CASE01/gas,2025-02-01,2025-03-01,,predict,valid
+CASE01/gas,2025-03-01,2025-04-01,,predict,valid
+CASE01/gas,2025-04-01,2025-05-01,,predict,valid
+CASE01/gas,2025-05-01,2025-06-01,,predict,valid
+CASE01/gas,2025-06-01,2025-07-01,,predict,valid
+CASE01/gas,2025-07-01,2025-08-01,,predict,valid
+CASE01/gas,2025-08-01,2025-09-01,,predict,valid
+CASE01/gas,2025-09-01,2025-10-01,,predict,valid
+CASE01/gas,2025-10-01,2025-11-01,,predict,valid
+CASE01/gas,2025-11-01,2025-12-01,,predict,valid
+CASE01/gas,2025-12-01,2026-01-01,,predict,valid

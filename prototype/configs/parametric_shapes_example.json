@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "description": "U footprint: 300 m2 occupied floor plate; cut-out excluded. Uniform six-storey extrusion with three independent vertical groups.",
+  "project_config": "example.json",
+  "energy_config": "energy_example.json",
+  "geometry_format": "geojson",
+  "building": {
+    "building_id": "1",
+    "name": "Parametric shape example",
+    "shape": "U",
+    "footprint_area_m2": 300,
+    "aspect_ratio": 1.3333333333333333,
+    "wing_width_fraction": 0.25,
+    "wing_depth_fraction": 0.25,
+    "n_floors": 6,
+    "storey_height_m": 3,
+    "orientation_deg": 0,
+    "zone_count": 3,
+    "net_floor_coeff": 1,
+    "end_use": "residential",
+    "lower_end_use": "services",
+    "middle_end_use": "residential",
+    "upper_end_use": "residential",
+    "envelope": "1981-1990",
+    "heating_system": "s8",
+    "cooling_system": "s1",
+    "solar_technologies": ""
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "description": "CASE_ID inverse normalisation for the bridge cross-check (bridge.reference_check): the 5P model of inverse_measured.json predicted on the reference-year weather (data/base.epw as data/weather_reference.csv, year 2025 as in project_reference.json).",
+  "operation": "predict",
+  "clock": {"convention": "standard", "timezone": "Etc/GMT-1"},
+  "source": {
+    "type": "csv",
+    "observations": "data/reference_months.csv",
+    "weather": "data/weather_reference.csv",
+    "series": {
+      "CASE01/gas": {
+        "source_type": "measured",
+        "source_id": "REPLACE_WITH_METER_DATASET_ID",
+        "building_id": "CASE01",
+        "scenario_id": "CASE_ID_baseline",
+        "carrier": "natural_gas",
+        "meter_boundary_id": "natural_gas_import",
+        "weather_id": "station"
+      }
+    }
+  },
+  "model_dir": "outputs/inverse_measured"
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "calibration_id": "building_001_gas_2023",
+  "description": "UNFILLED TEMPLATE: supply the monthly gas readings and a setup whose weather is the measured year (dt-weather-from-measured) before running dt-calibrate.",
+  "method": "signature",
+  "setup": "existing_dataset_setup.json",
+  "engine": "Monthly_SS",
+  "diagnostics": "core",
+  "representation": "native_single_zone",
+  "measured": {
+    "observations": "../data/private/gas_2023.csv",
+    "clock": {"convention": "civil", "timezone": "Europe/Rome"},
+    "series": {
+      "building-001/gas": {
+        "source_type": "measured",
+        "source_id": "REPLACE_WITH_METER_DATASET_ID",
+        "building_id": "001",
+        "carrier": "natural_gas",
+        "meter_boundary_id": "natural_gas_import"
+      }
+    }
+  },
+  "parameters": [
+    {"name": "infiltration_ach", "low": 0.2, "high": 1.5, "start": 0.5, "feature": "heating_slope"},
+    {"name": "heating_setpoint_C", "low": 18.0, "high": 23.0, "start": 20.0, "feature": "heating_change_point"}
+  ],
+  "objective": "cvrmse_monthly",
+  "budget": 10,
+  "holdout_months": ["2023-11", "2023-12"],
+  "tolerance_pct": 2.0,
+  "acceptance": {"maximum_abs_NMBE_pct": 5, "maximum_CV_RMSE_pct": 15, "minimum_holdout_months": 2}
+}

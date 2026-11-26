@@ -1,0 +1,21 @@
+kpi_id,variant,scope,comparator,value,value_high,unit,source,note
+E14,wall_max,all,<,0.2,,W/m2K,SPHEERE Foglio1 row 5,"Walls <0.20 W/m2K (owner's choice of 14 Nov 2026; Foglio2 gives <0.25). Applied to the largest U of the walls"
+E14,roof_max,all,<,0.2,,W/m2K,SPHEERE Foglio1 row 5,"Roof <0.20 W/m2K; applied to the largest U of the roof"
+E14,window_max,all,<=,1.3,,W/m2K,SPHEERE Foglio1 row 5,Windows Uw <=1.3 W/m2K
+E16,pv_density,all,>=,25,,Wp/m2,SPHEERE Foglio1 row 7,"At least 25 Wp/m2 of floor area (owner's choice of 14 Nov 2026; Foglio2 gives 150)"
+E13,reduction,all,>=,80,,%,SPHEERE Foglio1 row 4,"Primary energy reduction of 80-90 % or more against the baseline; lower bound used"
+E15,scop,all,between,3.5,6,-,SPHEERE Foglio1 row 6,SCOP between 3.5 and 6
+E15,seer,all,between,3.5,6,-,SPHEERE Foglio1 row 6,SEER between 3.5 and 6
+C3,upfront_a1_a5,all,<=,150,,kgCO2e/m2,SPHEERE Foglio1 row 8,"Approx. 150 kgCO2e/m2 embodied; read as an upper limit"
+OR8,recorded,all,>,90,,%,SPHEERE Foglio1 row 9,"SRI >90 % (class 7)"
+CON2,recorded,all,>,30,,%,SPHEERE Foglio1 row 10,Lean Six Sigma improvement >30 % against current practice
+CIR2,reduction,all,>=,30,,%,SPHEERE Foglio1 row 11,Construction and demolition waste reduction of at least 30 %
+EC8,reduction,all,>=,25,,%,SPHEERE Foglio1 row 12,Renovation cost reduction of at least 25 %
+EC3,simulated_pair,all,<,15,,yr,SPHEERE Foglio1 row 12,Payback time <15 years
+CON1,reduction,all,>=,30,,%,SPHEERE Foglio1 row 13,On-site work time reduction of at least 30 %
+CON1,recorded,all,<=,2,,days,SPHEERE Foglio1 row 13,At most 2 days per dwelling or building unit
+E11,annual_eui,all,<,8,,%,SPHEERE Foglio1 row 14,"Gap <8 %; WP10 will state whether the comparison is on the absolute gap"
+SA1,recorded,all,>,80,,score,SPHEERE Foglio1 row 15,NEB beauty score >80
+IEQ1,pmv_hours,all,<=,0,,h/yr,SPHEERE Foglio1 row 17,"Zero time outside the PMV band; the band itself (-0.3 to +0.3) is a comfort setting (WP5)"
+IEQ6,noise_reduction,all,>,18,,dBA,SPHEERE Foglio1 row 18,Sound mitigation index >18 dBA
+IEQ3,spheere_aqi,all,>,90,,-,SPHEERE Foglio1 row 16,"Average AQI >90; inactive until the AQI formula is defined"

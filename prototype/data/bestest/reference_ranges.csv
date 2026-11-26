@@ -1,0 +1,49 @@
+case_id,output,unit,minimum,maximum,note
+600,annual_heating,MWh,4.296,5.709,
+600,annual_cooling,MWh,6.137,8.448,
+600,peak_heating,kW,3.437,4.354,
+600,peak_cooling,kW,5.965,7.188,
+620,annual_heating,MWh,4.613,5.944,
+620,annual_cooling,MWh,3.417,5.482,
+620,peak_heating,kW,3.591,4.379,
+620,peak_cooling,kW,3.634,5.096,
+640,annual_heating,MWh,2.751,3.803,
+640,annual_cooling,MWh,5.952,8.097,
+640,peak_heating,kW,5.232,6.954,
+640,peak_cooling,kW,5.884,7.126,
+650,annual_heating,MWh,0.0,0.0,heating always off
+650,annual_cooling,MWh,4.816,7.064,
+650,peak_heating,kW,0.0,0.0,heating always off
+650,peak_cooling,kW,5.831,7.068,
+900,annual_heating,MWh,1.170,2.041,
+900,annual_cooling,MWh,2.132,3.669,
+900,peak_heating,kW,2.850,3.797,
+900,peak_cooling,kW,2.888,3.932,
+920,annual_heating,MWh,3.261,4.300,
+920,annual_cooling,MWh,1.840,3.313,
+920,peak_heating,kW,3.308,4.061,
+920,peak_cooling,kW,2.385,3.505,
+940,annual_heating,MWh,0.793,1.411,
+940,annual_cooling,MWh,2.079,3.546,
+940,peak_heating,kW,3.980,6.428,
+940,peak_cooling,kW,2.888,3.932,
+950,annual_heating,MWh,0.0,0.0,heating always off
+950,annual_cooling,MWh,0.387,0.921,
+950,peak_heating,kW,0.0,0.0,heating always off
+950,peak_cooling,kW,2.033,3.170,
+195,annual_heating,MWh,4.167,4.167,single reference program; report percentage difference
+195,annual_cooling,MWh,0.414,0.414,single reference program; report percentage difference
+195,peak_heating,kW,2.004,2.004,single reference program; report percentage difference
+195,peak_cooling,kW,0.651,0.651,single reference program; report percentage difference
+600FF,max_temperature,degC,64.9,75.1,
+600FF,min_temperature,degC,-18.8,-15.6,
+600FF,mean_temperature,degC,24.2,27.4,
+650FF,max_temperature,degC,63.2,73.5,
+650FF,min_temperature,degC,-23.0,-21.0,
+650FF,mean_temperature,degC,18.0,20.8,
+900FF,max_temperature,degC,41.8,46.4,
+900FF,min_temperature,degC,-6.4,-1.6,
+900FF,mean_temperature,degC,24.5,27.5,
+950FF,max_temperature,degC,35.5,38.5,
+950FF,min_temperature,degC,-20.2,-17.8,
+950FF,mean_temperature,degC,14.0,15.3,

@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "description": "36 ordered Monthly_SS energy jobs: six footprints, three floor-group counts and both geometry routes. Eighteen same-method route assertions; no equality assertion across different shapes or zoning choices.",
+  "runs_csv": "study_shapes.csv",
+  "profiles": {
+    "house": {
+      "setup": "parametric_example.json",
+      "workflow": "energy",
+      "engine": "Monthly_SS",
+      "zone_mode": "sum"
+    }
+  },
+  "stop_on_error": false
+}

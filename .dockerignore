@@ -9,7 +9,7 @@
 prototype/build
 prototype/tests
 prototype/reports
-prototype/to_be_integrated/*/tests
+prototype/standalone/*/tests
 prototype/docs
 tests
 scripts

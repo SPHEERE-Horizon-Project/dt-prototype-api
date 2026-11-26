@@ -73,7 +73,7 @@ def register(app: FastAPI, context: Context) -> None:
         )
         command = python(
             "-m",
-            "dt_prototype.inverse_models.cli",
+            "dt_prototype.Inverse_models.cli",
             "--config",
             str(config.path),
             "--output",
@@ -117,7 +117,7 @@ def register(app: FastAPI, context: Context) -> None:
         run.results.mkdir()
         command = python(
             "-m",
-            "dt_prototype.inverse_models.acceptance",
+            "dt_prototype.Inverse_models.acceptance",
             "--results",
             str(inverse.results),
             "--policy",

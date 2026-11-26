@@ -11,9 +11,9 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from dt_prototype.validation import preflight, schema_errors, SCHEMAS
-from dt_prototype.inverse_models.acceptance import assess_run, load_policy
-from dt_prototype.inverse_models.data import load_json
-from dt_prototype.inverse_models.workflow import run_inverse
+from dt_prototype.Inverse_models.acceptance import assess_run, load_policy
+from dt_prototype.Inverse_models.data import load_json
+from dt_prototype.Inverse_models.workflow import run_inverse
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKER = Path(os.environ.get("DT_OPENDSM_PYTHON", ROOT/".venv-opendsm/Scripts/python.exe"))
@@ -73,7 +73,7 @@ def test_preflight_consolidates_independent_failures(tmp_path):
 
 def test_preflight_inverse_does_not_fit_and_validates_saved_domains(tmp_path, monkeypatch):
     config = inverse_config()
-    monkeypatch.setattr("dt_prototype.inverse_models.workflow.run_inverse", lambda *a, **k: pytest.fail("fitting invoked"))
+    monkeypatch.setattr("dt_prototype.Inverse_models.workflow.run_inverse", lambda *a, **k: pytest.fail("fitting invoked"))
     assert preflight(write(tmp_path/"good.json", config), "inverse")["status"] == "passed"
     config["models"] = [{"backend": "5p_monthly", "options": {"fit": {"change_point_step_C": -1}}}]
     assert preflight(write(tmp_path/"bad.json", config), "inverse")["status"] == "failed"
@@ -155,7 +155,7 @@ def test_zero_skips_release_gate(tmp_path):
 @pytest.mark.opendsm
 def test_real_zero_coefficient_metrics_preserve_count_and_restore_binding():
     assert WORKER.is_file(), "Full validation requires DT_OPENDSM_PYTHON or .venv-opendsm"
-    result = subprocess.run([str(WORKER), str(ROOT/"tests/inverse_models/worker_compatibility_checks.py")],
+    result = subprocess.run([str(WORKER), str(ROOT/"tests/Inverse_models/worker_compatibility_checks.py")],
                             capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stdout+result.stderr
 

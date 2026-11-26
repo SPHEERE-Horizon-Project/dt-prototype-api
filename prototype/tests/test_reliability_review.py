@@ -9,10 +9,10 @@ import pytest
 
 from dt_prototype import pipeline
 from dt_prototype.common.project import ProjectInputs
-from dt_prototype.energy_carriers.config import EnergyConfig
-from dt_prototype.inverse_models.adapters import _split, load_dataset
-from dt_prototype.inverse_models.data import load_json
-from dt_prototype.inverse_models.workflow import run_inverse, dump
+from dt_prototype.Energy_carriers.config import EnergyConfig
+from dt_prototype.Inverse_models.adapters import _split, load_dataset
+from dt_prototype.Inverse_models.data import load_json
+from dt_prototype.Inverse_models.workflow import run_inverse, dump
 
 ROOT = Path(__file__).resolve().parents[1]
 CLOCK = {"convention":"standard", "timezone":"Etc/GMT-1"}
@@ -99,7 +99,7 @@ def test_bad_inverse_fields_fail_before_aggregation_or_defaults(tmp_path, defect
 
 
 def test_default_reload_only_requests_each_series_available_artifacts(tmp_path, monkeypatch):
-    from dt_prototype.inverse_models import workflow
+    from dt_prototype.Inverse_models import workflow
     config = inverse_config()
     sid = next(iter(config["source"]["series"]))
     frame = pd.read_csv(config["source"]["observations"])
@@ -115,7 +115,7 @@ def test_default_reload_only_requests_each_series_available_artifacts(tmp_path, 
     artifact.update(backend="opendsm_billing", model_id="opendsm_billing", options={})
     extra = trained/"billing.json"
     dump(extra, artifact)
-    from dt_prototype.inverse_models.data import sha
+    from dt_prototype.Inverse_models.data import sha
     index["models"].append(dict(series_id=sid, model_id="opendsm_billing", artifact="billing.json", sha256=sha(extra)))
     dump(trained/"model_index.json", index)
     def worker(tasks, executable, directory, timeout):
@@ -156,7 +156,7 @@ def test_forward_analysis_rejects_a_csv_source_before_running_energy(tmp_path, m
     file = tmp_path/"pipeline.json"
     file.write_text(json.dumps(config))
     solver = Mock(side_effect=AssertionError("energy must not run for an invalid analysis source"))
-    monkeypatch.setattr("dt_prototype.energy_carriers.workflow.run_project",solver)
+    monkeypatch.setattr("dt_prototype.Energy_carriers.workflow.run_project",solver)
     with pytest.raises(ValueError, match="energy_run"):
         pipeline.run_pipeline(file,tmp_path/"out")
     solver.assert_not_called()
@@ -187,7 +187,7 @@ def test_forward_reader_rejects_all_nonfinite_json_numbers(tmp_path, value):
 
 
 def test_vbdd_thermal_runner_exports_separate_inverse_zone_series(tmp_path):
-    from dt_prototype.monthly_ss_vbdd.cli import main
+    from dt_prototype.Monthly_SS_VBDD.cli import main
     directory = tmp_path/"vb"
     main(["--config",str(ROOT/"configs/example.json"),"--output",str(directory)])
     manifest = load_json(directory/"manifest.json")

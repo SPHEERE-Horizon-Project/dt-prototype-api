@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "description": "CASE_ID measured weather, year 2 (same station and conventions as year 1).",
+  "measured_csv": "data/station_Y2.csv",
+  "base_epw": "data/base.epw",
+  "year": 2023,
+  "clock": {"convention": "standard", "timezone": "Etc/GMT-1"},
+  "timestamp_convention": "interval_end",
+  "time_shift_min": 0,
+  "max_gap_hours": 3,
+  "irradiance": {"split_model": "erbs", "min_sun_elevation_deg": 5, "max_clearness_index": 1.0}
+}

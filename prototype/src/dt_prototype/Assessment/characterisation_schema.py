@@ -1,0 +1,113 @@
+"""Versioned, literal spreadsheet tables for asset characterisation inputs."""
+
+SCHEMA_VERSION = "1.0"
+HEADER_ROW = 6
+
+# key, human-facing heading, unit/meaning, value kind, export/validation guidance.
+TABLES = {
+    "Assets": [
+        ("asset_id", "Asset ID", "Exact text ID", "text", "Unique physical asset; preserve leading zeros"),
+        ("asset_name", "Name", "Display name", "text", "Required"),
+        ("category_id", "Category ID", "Catalogue category", "text", "Required; stable across quantity and assessment files"),
+        ("building_layer", "Building layer", "envelope / technical_system / other", "text", "Required"),
+        ("scope_action", "Scope action", "existing / retained / installed / replaced / removed", "text", "Required"),
+        ("base_quantity", "Base quantity", "Declared quantity unit", "number", "Nonnegative; blank is missing, zero is known"),
+        ("sizing_factor", "Sizing factor", "Multiplier", "number", "Positive; assessed quantity = base quantity × factor"),
+        ("quantity_unit", "Quantity unit", "m2 / kW / kWh / L / unit / m3 / kg", "text", "Must equal the characterisation factor denominator"),
+        ("sizing_basis", "Quantity basis", "Rating/area/ownership definition", "text", "Required; e.g. rated thermal kW or installed DC kW"),
+        ("include_lcc", "LCC", "0 exclude / 1 include", "flag", "Explicit assessment scope"),
+        ("include_lca", "LCA", "0 exclude / 1 include", "flag", "Explicit assessment scope"),
+        ("include_mci", "MCI", "0 exclude / 1 include", "flag", "Explicit assessment scope"),
+        ("source", "Source", "Quantity/design evidence", "text", "Required for a complete selected asset"),
+    ],
+    "LCC": [
+        ("asset_id", "Asset ID", "Assets ID", "text", "One row per selected LCC asset"),
+        ("cost_per_unit", "Cost per quantity", "EUR / declared quantity unit", "number", "Nonnegative; not the whole-asset total"),
+        ("quantity_unit", "Quantity unit", "Factor denominator", "text", "Must exactly match Assets"),
+        ("lifetime_years", "Service life [years]", "years", "number", "Positive"),
+        ("replacement_cost_fraction", "Replacement cost [%]", "Fraction of initial asset cost", "fraction", "Nonnegative; 100% is 1"),
+        ("maintenance_rate_per_year", "Annual maintenance [%]", "Fraction of initial asset cost / year", "fraction", "Nonnegative; 1% is 0.01"),
+        ("source", "Source", "Price/life basis", "text", "Required; state price year in Project"),
+    ],
+    "LCA": [
+        ("asset_id", "Asset ID", "Assets ID or @renovation", "text", "One row per asset/indicator"),
+        ("indicator_id", "Indicator ID", "e.g. primary_energy / gwp_total", "text", "Stable ID; additional indicators are supported"),
+        ("indicator_name", "Indicator name", "Human-readable impact name", "text", "Consistent within an indicator"),
+        ("result_unit", "Result unit", "e.g. kWh / kg CO2e", "text", "Consistent within an indicator"),
+        ("quantity_unit", "Quantity unit", "Factor denominator", "text", "Must match Assets; @renovation uses m2"),
+        ("factor_per_unit", "Impact per quantity", "Result unit / quantity unit", "number", "Finite; negative sourced credits are allowed"),
+        ("lifetime_years", "Service life [years]", "years", "number", "Positive and consistent for each asset; unused for @renovation"),
+        ("factor_basis", "Factor basis", "per_installation / per_m2_once", "text", "Assets: per_installation; @renovation: per_m2_once"),
+        ("boundary", "Boundary", "Declared included lifecycle stages", "text", "Consistent across an indicator; never silently sum stages"),
+        ("source", "Source", "EPD/database/version/reference", "text", "Required"),
+    ],
+    "MCI_Materials": [
+        ("asset_id", "Asset ID", "Assets ID", "text", "Multiple materials per asset; used in materials mode"),
+        ("material_id", "Material ID", "Text ID within asset", "text", "Unique asset/material pair"),
+        ("material_name", "Material name", "Display name", "text", "Required"),
+        ("quantity_unit", "Quantity unit", "Mass factor denominator", "text", "Must match Assets"),
+        ("mass_per_unit_kg", "Mass per quantity [kg]", "kg / declared quantity unit", "number", "Positive; multiplied once by assessed quantity"),
+        ("recycled_input_fraction", "Recycled input [%]", "0–100%", "fraction", "Recycled + reused input <= 100%"),
+        ("reused_input_fraction", "Reused input [%]", "0–100%", "fraction", "Recycled + reused input <= 100%"),
+        ("collected_for_recycling_fraction", "Recycling collection [%]", "0–100%", "fraction", "Recycling + reuse collection <= 100%"),
+        ("collected_for_reuse_fraction", "Reuse collection [%]", "0–100%", "fraction", "Recycling + reuse collection <= 100%"),
+        ("recycled_feedstock_efficiency", "Feedstock efficiency [%]", "0–100%", "fraction", "Must be > 0 when recycled input > 0"),
+        ("end_of_use_recycling_efficiency", "End-use efficiency [%]", "0–100%", "fraction", "0–100%"),
+        ("service_life_years", "Service life [years]", "years", "number", "Positive"),
+        ("industry_average_life_years", "Average life [years]", "years", "number", "Positive reference life"),
+        ("use_intensity", "Use intensity", "Declared utilization measure", "number", "Positive; same measure as reference intensity"),
+        ("industry_average_use_intensity", "Average intensity", "Reference utilization", "number", "Positive"),
+        ("source", "Source", "Composition/recovery/life evidence", "text", "Required"),
+    ],
+    "MCI_Scores": [
+        ("asset_id", "Asset ID", "Assets ID", "text", "One row per asset; used in scores mode"),
+        ("quantity_unit", "Quantity unit", "Mass factor denominator", "text", "Must match Assets"),
+        ("mass_per_unit_kg", "Mass per quantity [kg]", "kg / declared quantity unit", "number", "Positive; not kW/m2 substituted as mass"),
+        ("mci", "MCI [%]", "0–100%", "fraction", "Score in [0,1]; 77.5% is 0.775"),
+        ("source", "Source", "Component MCI/mass evidence", "text", "Required"),
+    ],
+    "Fuel_Factors": [
+        ("fuel_type", "Fuel type", "Exact fuel selection name", "text", "One row per type; only needed for selected fuels"),
+        ("lower_heating_value_kwh_per_unit", "LHV [kWh per unit]", "kWh / fuel quantity unit", "number", "Nonnegative; declare the fuel unit in source"),
+        ("primary_energy_factor", "Primary energy factor", "kWh primary / kWh fuel", "number", "Nonnegative"),
+        ("carbon_factor_kgco2_per_kwh", "Carbon [kg CO2e/kWh]", "kg CO2e / kWh fuel", "number", "Nonnegative"),
+        ("source", "Source", "Fuel unit / dataset / year", "text", "Required for selected fuels"),
+    ],
+}
+
+# key, display label, unit, kind, backend path/meaning.
+PROJECT_FIELDS = [
+    ("assessment_id", "Assessment ID", "text", "text", "One assessment per workbook"),
+    ("building_id", "Building ID", "text", "text", "Exact project ID; preserve leading zeros"),
+    ("description", "Description", "text", "text", "Design/scenario and declared assessment scope"),
+    ("data_context", "Data context", "project / legacy_benchmark", "text", "Project costs need a price year; undated benchmark prices remain labelled"),
+    ("currency", "Currency", "EUR", "text", "Existing standalone LCC is EUR-only"),
+    ("price_year", "Price year", "year", "number", "Integer 1–9999"),
+    ("study_period_years", "Study period", "years", "number", "LCC project lifetime / LCA project lifetime"),
+    ("net_floor_area_m2", "Net floor area", "m2", "number", "Positive area denominator"),
+    ("mci_mode", "MCI input mode", "materials / scores", "text", "Use one route for selected MCI assets"),
+    ("market_interest_rate_nominal", "Nominal interest", "fraction", "fraction", "LCC assumptions; > -100%"),
+    ("market_inflation_rate", "Market inflation", "fraction", "fraction", "LCC assumptions; > -100%"),
+    ("product_inflation_rate", "Product inflation", "fraction", "fraction", "LCC assumptions; > -100%"),
+    ("electricity_inflation_rate", "Electricity inflation", "fraction", "fraction", "LCC assumptions; > -100%"),
+    ("maintenance_inflation_rate", "Maintenance inflation", "fraction", "fraction", "LCC assumptions; > -100%"),
+    ("export_price_eur_per_kwh", "Electricity export price", "EUR/kWh", "number", "LCC annual energy credit"),
+    ("import_price_eur_per_kwh", "Electricity import price", "EUR/kWh", "number", "LCC annual energy cost"),
+    ("demolition_cost_fraction", "Demolition cost", "fraction", "fraction", "LCC fraction of initial asset cost"),
+    ("other_installation_cost_eur_per_m2", "Other installation cost", "EUR/m2", "number", "Separate allowance; avoid double counting asset costs"),
+    ("renovation_area_m2", "Renovation area", "m2", "number", "Area for the LCC other-installation allowance"),
+    ("exported_electricity_kwh", "Annual electricity export", "kWh/year", "number", "Explicit scenario energy; not generated by this workbook"),
+    ("imported_electricity_kwh", "Annual electricity import", "kWh/year", "number", "Explicit scenario energy; not generated by this workbook"),
+    ("baseline_electricity_bill_eur", "Baseline electricity bill", "EUR/year", "number", "LCC savings reference"),
+    ("baseline_fuel_bill_eur", "Baseline fuel bill", "EUR/year", "number", "LCC savings reference"),
+    ("electricity_primary_energy_factor", "Electricity primary factor", "kWh primary/kWh", "number", "LCA baseline electricity"),
+    ("electricity_carbon_kgco2_per_kwh", "Electricity carbon factor", "kg CO2e/kWh", "number", "LCA baseline electricity"),
+    ("baseline_electricity_kwh", "Baseline electricity", "kWh/year", "number", "LCA pre-retrofit reference"),
+    ("heating_fuel_type", "Baseline heating fuel", "Fuel_Factors name", "text", "electricity-no fuel for no fuel quantity"),
+    ("dhw_fuel_type", "Baseline DHW fuel", "Fuel_Factors name", "text", "Existing source rejects its documented fuel-fired DHW formula branch"),
+    ("heating_fuel_quantity", "Baseline heating fuel quantity", "fuel units/year", "number", "Same fuel unit as selected LHV"),
+    ("dhw_fuel_quantity", "Baseline DHW fuel quantity", "fuel units/year", "number", "Same fuel unit as selected LHV"),
+]
+
+UNITS = {"m2", "kW", "kWh", "L", "unit", "m3", "kg"}
+SCOPES = {"existing", "retained", "installed", "replaced", "removed"}

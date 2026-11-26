@@ -8,28 +8,28 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tests.dynamic_rc.conftest import make_box_building, make_constant_weather, make_two_zone_box_building
+from tests.Dynamic_RC.conftest import make_box_building, make_constant_weather, make_two_zone_box_building
 from dt_prototype.common.preprocessing.geometry import BuildingGeometry, SurfaceSpec
 from dt_prototype.common.preprocessing.tabular_geometry import load_district_tables, write_district_tables
-from dt_prototype.dynamic_rc.simulation.config import SimulationConfig as DynamicConfig
-from dt_prototype.dynamic_rc.simulation.model_base import get_model_class
-from dt_prototype.dynamic_rc.simulation.runner import run_building as run_dynamic
-from dt_prototype.dynamic_rc.simulation.zone import build_zone as dynamic_zone
-from dt_prototype.dynamic_rc.simulation.pv_system import PVSystem
-from dt_prototype.monthly_ss.simulation.config import SimulationConfig
-from dt_prototype.monthly_ss.simulation.models.model_5r1c import Model5R1C
-from dt_prototype.monthly_ss.simulation.zone import build_zone as monthly_zone
-from dt_prototype.monthly_ss.run import run_building as run_monthly
-from dt_prototype.monthly_ss_simplified.mapping.prepared_inputs import prepare_mapping_inputs
-from dt_prototype.monthly_ss_simplified.mapping.reference_to_model3 import write_reference_case_as_model3_inputs
-from dt_prototype.monthly_ss_simplified.model3.model3 import run_forward
-from dt_prototype.monthly_ss_simplified.engines.semi_stationary import SemiStationaryEngine, SemiStationaryRequest
-from dt_prototype.monthly_ss_simplified.verification_cases import make_reference_verification_case
-from dt_prototype.monthly_ss_vbdd.preprocessing import prepare_building
-from dt_prototype.monthly_ss_vbdd.model import simulate, VBOptions
-from dt_prototype.monthly_ss_vbdd.weather import temperature_linear_solar
-from dt_prototype.energy_carriers.config import EnergyConfig
-from dt_prototype.energy_carriers.preprocessing import prepare_common
+from dt_prototype.Dynamic_RC.simulation.config import SimulationConfig as DynamicConfig
+from dt_prototype.Dynamic_RC.simulation.model_base import get_model_class
+from dt_prototype.Dynamic_RC.simulation.runner import run_building as run_dynamic
+from dt_prototype.Dynamic_RC.simulation.zone import build_zone as dynamic_zone
+from dt_prototype.Dynamic_RC.simulation.pv_system import PVSystem
+from dt_prototype.Monthly_SS.simulation.config import SimulationConfig
+from dt_prototype.Monthly_SS.simulation.models.model_5r1c import Model5R1C
+from dt_prototype.Monthly_SS.simulation.zone import build_zone as monthly_zone
+from dt_prototype.Monthly_SS.run import run_building as run_monthly
+from dt_prototype.Monthly_SS_simplified.mapping.prepared_inputs import prepare_mapping_inputs
+from dt_prototype.Monthly_SS_simplified.mapping.reference_to_model3 import write_reference_case_as_model3_inputs
+from dt_prototype.Monthly_SS_simplified.model3.model3 import run_forward
+from dt_prototype.Monthly_SS_simplified.engines.semi_stationary import SemiStationaryEngine, SemiStationaryRequest
+from dt_prototype.Monthly_SS_simplified.verification_cases import make_reference_verification_case
+from dt_prototype.Monthly_SS_VBDD.preprocessing import prepare_building
+from dt_prototype.Monthly_SS_VBDD.model import simulate, VBOptions
+from dt_prototype.Monthly_SS_VBDD.weather import temperature_linear_solar
+from dt_prototype.Energy_carriers.config import EnergyConfig
+from dt_prototype.Energy_carriers.preprocessing import prepare_common
 
 
 ROOT = Path(__file__).resolve().parents[1]

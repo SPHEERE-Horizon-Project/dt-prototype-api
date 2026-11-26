@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "description": "CASE_ID forward-inverse closure: fit the same 5P model to the simulated gas import of the uncalibrated forward run (year 1) and compare its coefficients with inverse_measured.",
+  "operation": "fit",
+  "source": {
+    "type": "energy_run",
+    "results": "outputs/forward_Y1_all",
+    "project_config": "outputs/prepared_Y1/project.json",
+    "resolution": "monthly",
+    "target": "imported_natural_gas_kWh",
+    "carrier": "natural_gas",
+    "meter_boundary_id": "natural_gas_import",
+    "models": ["Monthly_SS"]
+  },
+  "models": ["5p_monthly"]
+}

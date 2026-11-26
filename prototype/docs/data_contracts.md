@@ -1,18 +1,34 @@
 # Shared input and output contracts
 
+This is the semantic contract reference. The [main walkthrough](<parametric_sequential_runs.md>)
+shows the input chain in use; [solver selection](<solver_selection.md>) distinguishes
+physical forward inputs from inverse interval/meter inputs, and the
+[glossary](<modelling_glossary.md>) defines their file roles.
+
 Versioned structural schemas and the optional validation-only command are
-described in [input preflight](input_preflight.md). Existing Python readers
+described in [input preflight](<input_preflight.md>). Existing Python readers
 continue to enforce the semantic contracts below.
 
-The separate [inverse-model contract](inverse_models.md) defines interval energy,
+The separate [inverse-model contract](<inverse_models.md>) defines interval energy,
 hourly weather, meter boundaries, measured/simulated provenance, train/validation
 splits, timezone rules and saved statistical models. It does not require geometry
 for measured-only execution or change the shared physical-input contract below.
 
 For a worked example that starts with an empty dataset and develops a
-versioned portfolio, see [creating and extending a building dataset](input_dataset_tutorial.md).
+versioned portfolio, see [creating and extending a building dataset](<input_dataset_tutorial.md>).
+
+The [parametric shape catalogue](<parametric_footprints.md>) generates the same
+physical geometry contracts, with occupied footprint area excluding voids.
+Shape fields belong to setup/study inputs, not the shared project schema.
 
 ## Input schema 1.0
+
+The optional [setup/study interface](<parametric_sequential_runs.md>) compiles these
+existing contracts rather than adding study columns to project JSON. Explicit
+GeoJSON `Zone Count` supports 1/2/3 independent floor groups, with correctly
+elevated walls and retained interface mass; absent values preserve legacy
+one/two-zone behaviour. See [zoning and mass conventions](<zone_representation.md>).
+Tabular zone floor counts must sum to building floor count.
 
 `dt_prototype.common.project.ProjectInputs` is the common input type. `configs/example.json` declares all paths and the retained example operating assumptions. Paths are resolved relative to the configuration file, allowing one configuration to be used from any launcher directory.
 
@@ -20,7 +36,7 @@ versioned portfolio, see [creating and extending a building dataset](input_datas
 |---|---|
 | `inputs` | `geometry`, `geometry_format`, `weather_epw`, `envelopes`, `schedules`, `systems`; explicit `calendar_year`, `time_steps_per_hour`, `azimuth_subdivisions` |
 | `operating` | Heating/cooling day-of-year intervals, AHU mode, initial temperature and specific humidity |
-| `dynamic` | RC network, latent and plant toggles, sizing, DHW tank and PV battery options |
+| `dynamic` | RC network, latent and plant toggles, sizing, DHW tank and PV battery options; optional `ideal_load_convective_fraction` (0 to 1; absent = 0.65, the ideal-load default; 1.0 = ideal air system; only with `plants = false`; monthly solvers have no such split) |
 | `simplified` | `comparison_mode` (`seasonal_ahu` or legacy); zone representation (`sum`, `collapsed`, `both`) |
 
 `geometry_format` is `geojson` or `tabular`. GeoJSON holds footprint polygons plus stable building IDs, display names, envelope/end-use assignments and zoning. The tabular route points `geometry` to a directory containing three normalized UTF-8 CSV files:
@@ -41,7 +57,7 @@ surface-type interpretation. `adiabatic` disables external transmission and
 outdoor thermal forcing without changing physical construction/area/glazing.
 Canonical writers include the field. No required columns or project schema
 version change. Physical roof irradiance for renewable generation is separate
-from thermal exposure. See [surface boundary contract and limits](adiabatic_boundaries.md).
+from thermal exposure. See [surface boundary contract and limits](<adiabatic_boundaries.md>).
 
 Both routes construct the same `BuildingGeometry` and then use the same envelope, schedule, system and weather preprocessing. JSON files hold the existing envelope, schedule and system definitions. The EPW remains the single weather source. Physical units and remaining field checks are defined in the retained readers; this contract does not claim comprehensive validation of every possible malformed source.
 
@@ -52,8 +68,8 @@ readers accept UTF-8 with or without BOM and reject duplicate keys and nonfinite
 JSON numbers. Shared project root, input, operating, dynamic and simplified
 sections reject unknown setting names; `description` is optional at the root.
 These checks do not make every library record a closed formal schema. See
-[the run guide](running_forward_and_inverse.md) for current commands and
-[the review](reliability_review_20261022.md) for validation scope.
+[the run guide](<running_forward_and_inverse.md>) for current commands and
+[the review — optional archive](validation_archive.md) for validation scope.
 
 ### Supported calendar and controls
 
@@ -73,14 +89,14 @@ Missing/sentinel, non-finite or out-of-range values in EPW dry-bulb/dew-point te
 | Geometry/envelope | RC network parameterisation | Monthly conductance and capacity | Mapped conductance, area/volume and nearest mass class |
 | EPW | Hourly boundary | Monthly balance with prepared hourly gains | Monthly temperature, irradiation-derived gains and AHU conditions |
 | Schedules | Time-varying loads and controls | Seasonal availability and gains | Monthly gains, annual-mean airflow and active setpoints |
-| Zoning | One zone or independent two-zone execution | Same topology | Native single zone, explicit collapse, or independent-zone sum |
+| Zoning | One zone or independent 2/3-zone floor groups | Same topology | Native single zone, explicit collapse, or independent-zone sum |
 | Systems | Plant/carrier options where enabled | Useful sensible demand | Comparison outputs focus on useful sensible demand; legacy technical-system functions remain available |
 
-Monthly_SS_VBDD uses the same geometry, envelope, weather and schedules to prepare monthly heat-loss moments, gains and capacity; its direct-monthly, temperature-linear-solar and fixed-utilisation modes are explicit alternatives. All four families can pass their useful sensible outputs to the optional shared energy layer below. Common inputs do not imply identical equations or temporal approximations. The verification workbooks consume prepared monthly inputs, not raw geometry or EPW files; see [workbook instructions](workbook_instructions.md).
+Monthly_SS_VBDD uses the same geometry, envelope, weather and schedules to prepare monthly heat-loss moments, gains and capacity; its direct-monthly, temperature-linear-solar and fixed-utilisation modes are explicit alternatives. All four families can pass their useful sensible outputs to the optional shared energy layer below. Common inputs do not imply identical equations or temporal approximations. The verification workbooks consume prepared monthly inputs, not raw geometry or EPW files; see [workbook instructions](<workbook_instructions.md>).
 
 ## Common result contract
 
-The optional [asset quantity contract](asset_quantities.md) is separate from
+The optional [asset quantity contract](<asset_quantities.md>) is separate from
 thermal and energy results. It accepts one catalogue plus auto/direct JSON or
 Excel inputs, resolves a solver-independent inventory by assessment/building,
 and exports `base_quantity`, effective `sizing_factor`, `assessed_quantity`,
@@ -100,11 +116,11 @@ Detailed CLI files now use a bounded, portable building-ID name plus a hash inst
 
 Integration report `run_id` values must start with a letter/digit and contain 1–64 ASCII letters, digits, underscores or hyphens. Reserved Windows device names are rejected. Direct CLI `--output` remains an explicit filesystem path chosen by the caller.
 
-5P measured-series contracts and calibration/validation rules remain in [the retained methodology](five_parameter_energy_signature.md). No measured energy was introduced by this refactor.
+5P measured-series contracts and calibration/validation rules remain in [the retained methodology](<five_parameter_energy_signature.md>). No measured energy was introduced by this refactor.
 
 ## Optional energy configuration schema 1.0
 
-The energy JSON is separate from `ProjectInputs`. `EnergyConfig.load` validates it before calculation. `schema_version`, `scenario_id`, `description`, `currency`, `technologies`, `buildings` and `carriers` identify the scenario. Unknown fields are rejected. The [example](../configs/energy_example.json) is explicit, and its factors/prices are illustrative.
+The energy JSON is separate from `ProjectInputs`. `EnergyConfig.load` validates it before calculation. `schema_version`, `scenario_id`, `description`, `currency`, `technologies`, `buildings` and `carriers` identify the scenario. Unknown fields are rejected. The [example](<../configs/energy_example.json>) is explicit, and its factors/prices are illustrative.
 
 | Object | Contract |
 |---|---|
@@ -142,11 +158,11 @@ Every quantity is required and numeric; unused quantities are explicit zero. Mis
 
 `thermal_zone_*`, `zone_service_*` and `zone_ancillary_*` files preserve individual-zone evidence. Renewable meter accounting belongs to the building, so zone service allocations are not measured or separately simulated zone grid imports. `manifest.json` is authoritative for case identities and source/config/code hashes. `energy_config_resolved.json` records the explicit scenario. The energy CLI output contract differs from the thermal-only `monthly.csv` contract above.
 
-The [workbook field map](workbook_instructions.md) links these quantities to Excel columns and calculation sheets. All 85 additive monthly energy/impact quantities in the reference run are independently recalculated; the frozen reference feeds checks only. Numeric comparison uses absolute error ≤ 1e-6 + 1e-9 × |reference| in each stated unit; identifiers/categories match exactly.
+The [workbook field map](<workbook_instructions.md>) links these quantities to Excel columns and calculation sheets. All 85 additive monthly energy/impact quantities in the reference run are independently recalculated; the frozen reference feeds checks only. Numeric comparison uses absolute error ≤ 1e-6 + 1e-9 × |reference| in each stated unit; identifiers/categories match exactly.
 
 ## External asset assessment contract
 
-The [optional pipeline contract](pipeline.md) is a separate schema wrapping the
+The [optional pipeline contract](<pipeline.md>) is a separate schema wrapping the
 existing project/energy files. Its assessment setting defaults to false. When
 enabled, it binds one assessment ID to the project and completed energy
 provenance, selects modules, pins external inputs and optionally checks the
@@ -173,8 +189,16 @@ Static asset results are stored once per assessment and building. Annual
 operational results from `Energy_carriers` remain separated by model,
 representation and resolution. Missing results remain unavailable rather than
 becoming zero. The full fields, canonical asset mapping, aggregation rules and
-runner outputs are defined in [asset assessment integration](assessment_integration.md).
+runner outputs are defined in [asset assessment integration](<assessment_integration.md>).
 
 Completeness applies to declared rows. Omitting an asset/metric combination does
 not establish a whole-building assessment; external tools must explicitly emit
 missing/not-applicable rows for their intended inventory.
+
+## Asset characterisation workbook contract
+
+The [characterisation guide](<asset_characterisation.md>) defines a separate input
+contract: Project parameter rows and row-6 table headings for Assets, LCC, LCA,
+MCI_Materials, MCI_Scores and Fuel_Factors. Values must be literal and typed, with
+exact text IDs and explicit factor quantity units. This is not a new shared
+project/energy JSON section and does not alter pipeline `asset_results`.

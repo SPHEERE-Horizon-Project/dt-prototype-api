@@ -12,10 +12,10 @@ from dt_prototype.cli import main as cli_main
 from dt_prototype.common.preprocessing.geometry import load_district_geojson
 from dt_prototype.common.preprocessing.tabular_geometry import load_district_tables
 from dt_prototype.common.project import ProjectInputs
-from dt_prototype.dynamic_rc.simulation.config import SimulationConfig as DynamicConfig
-from dt_prototype.dynamic_rc.simulation.runner import run_building as run_dynamic
-from dt_prototype.monthly_ss.run import run_building as run_monthly
-from dt_prototype.monthly_ss.simulation.config import SimulationConfig as MonthlyConfig
+from dt_prototype.Dynamic_RC.simulation.config import SimulationConfig as DynamicConfig
+from dt_prototype.Dynamic_RC.simulation.runner import run_building as run_dynamic
+from dt_prototype.Monthly_SS.run import run_building as run_monthly
+from dt_prototype.Monthly_SS.simulation.config import SimulationConfig as MonthlyConfig
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +41,12 @@ def equivalent_districts():
 def test_tabular_geometry_exactly_reconstructs_all_five_geojson_cases():
     geojson = load_district_geojson(DATA / "example_district.geojson")
     tabular = load_district_tables(DATA / "tabular_geometry")
+    # Tables preserve thermal inputs and identity, not the new spatial scene.
+    # Spatial correctness and serialization have separate shading tests.
+    for building in geojson:
+        for surface in building.surfaces:
+            surface.vertices = []
+            surface.rings = []
     assert [building.to_dict() for building in tabular] == [
         building.to_dict() for building in geojson
     ]

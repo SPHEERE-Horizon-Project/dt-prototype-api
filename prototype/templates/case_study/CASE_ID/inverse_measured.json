@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "description": "CASE_ID inverse model on the measured meter: train = year 1, validation = year 2 (split column of observations.csv).",
+  "operation": "fit",
+  "clock": {"convention": "standard", "timezone": "Etc/GMT-1"},
+  "source": {
+    "type": "csv",
+    "observations": "data/observations.csv",
+    "weather": "data/weather_hourly.csv",
+    "series": {
+      "CASE01/gas": {
+        "source_type": "measured",
+        "source_id": "REPLACE_WITH_METER_DATASET_ID",
+        "building_id": "CASE01",
+        "scenario_id": "CASE_ID_baseline",
+        "carrier": "natural_gas",
+        "meter_boundary_id": "natural_gas_import",
+        "weather_id": "station"
+      }
+    }
+  },
+  "models": ["5p_monthly"]
+}

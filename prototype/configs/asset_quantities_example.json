@@ -7,9 +7,9 @@
       "assessment_id": "preliminary_example",
       "building_id": "1",
       "assets": [
-        {"asset_id":"facade_insulation","catalogue_id":"facade_insulation","auto_factor":1,"scope_action":"installed","source":"Illustrative: treat all opaque facades"},
-        {"asset_id":"roof_insulation","catalogue_id":"roof_insulation","auto_factor":1,"scope_action":"installed","source":"Illustrative: treat all roof area"},
-        {"asset_id":"basement_insulation","catalogue_id":"basement_insulation","auto_factor":1,"scope_action":"installed","source":"Illustrative: treat the model ground boundary"},
+        {"asset_id":"facade","catalogue_id":"facade","auto_factor":1,"scope_action":"installed","source":"Illustrative: treat all opaque facades"},
+        {"asset_id":"roof","catalogue_id":"roof","auto_factor":1,"scope_action":"installed","source":"Illustrative: treat all roof area"},
+        {"asset_id":"basement","catalogue_id":"basement","auto_factor":1,"scope_action":"installed","source":"Illustrative: treat the model ground boundary"},
         {"asset_id":"glazing_system","catalogue_id":"glazing_system","auto_factor":1,"scope_action":"replaced","source":"Illustrative: replace all derived glazing"},
         {"asset_id":"heat_pump_system","catalogue_id":"heat_pump_system","auto_factor":1.2,"scope_action":"installed","source":"Illustrative: total thermal group capacity; separate DHW device, 20% explicit allowance"},
         {"asset_id":"dhw_heat_pump","catalogue_id":"dhw_heat_pump","parameters":{"recovery_hours":8},"auto_factor":1.1,"scope_action":"installed","source":"Illustrative: recover maximum daily DHW energy in eight hours, 10% allowance"},

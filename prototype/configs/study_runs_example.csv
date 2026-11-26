@@ -1,0 +1,7 @@
+run_id,profile_id,input_mode,zone_count,weather_id,engine,zone_mode,scenario_id,compare_to
+geo_1,house,geojson,1,venice,all,both,zones_1,
+tab_1,house,tabular,1,venice,all,both,zones_1,geo_1
+geo_2,house,geojson,2,venice,all,both,zones_2,
+tab_2,house,tabular,2,venice,all,both,zones_2,geo_2
+geo_3,house,geojson,3,venice,all,both,zones_3,
+tab_3,house,tabular,3,venice,all,both,zones_3,geo_3

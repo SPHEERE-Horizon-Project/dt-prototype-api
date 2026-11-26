@@ -8,7 +8,7 @@ accuracy. The check cannot independently verify whether a file labelled
 
 ## Fill the input template
 
-Copy [inverse_measured_template.json](../configs/inverse_measured_template.json)
+Copy [inverse_measured_template.json](<../configs/inverse_measured_template.json>)
 to a project-specific configuration. The template is deliberately not runnable
 until the two CSV files exist. `data/private/` is ignored by Git. Enter a stable
 building ID, dataset ID, meter boundary, carrier, weather station and scenario.
@@ -48,12 +48,12 @@ The template uses `Europe/Rome` civil time; change it to match the actual data.
 intervals with local-midnight boundaries; do not manufacture hourly readings
 from monthly bills. Hourly requires genuine hourly energy (or supported
 subhourly energy summed without filling gaps). See the
-[inverse contract](inverse_models.md) for detailed rules and model selections.
+[inverse contract](<inverse_models.md>) for detailed rules and model selections.
 To use OpenDSM, select its backend(s) and add the isolated `opendsm_python` path.
 
 ## Define acceptance before viewing holdout results
 
-[measured_acceptance_policy.json](../configs/measured_acceptance_policy.json)
+[measured_acceptance_policy.json](<../configs/measured_acceptance_policy.json>)
 contains **illustrative project settings**, not ISO/ASHRAE certification criteria:
 
 - At least 365 elapsed training days and 90 observed holdout days.
@@ -72,9 +72,9 @@ coverage from duration alone: inspect temperature ranges, heating/cooling
 seasons, changes in occupancy/equipment and extrapolation warnings as well.
 
 ```powershell
-python runners/run_preflight.py --kind inverse --config configs/my_measured.json
-python runners/run_inverse_models.py --config configs/my_measured.json --output outputs/measured_fit
-python runners/run_measured_validation.py --results outputs/measured_fit --policy configs/measured_acceptance_policy.json --report outputs/measured_acceptance.json
+python runners/run_Preflight.py --kind inverse --config configs/my_measured.json
+python runners/run_Inverse_models.py --config configs/my_measured.json --output outputs/measured_fit
+python runners/run_Measured_validation.py --results outputs/measured_fit --policy configs/measured_acceptance_policy.json --report outputs/measured_acceptance.json
 ```
 
 Acceptance checks re-read hashed run snapshots, verify series identities,

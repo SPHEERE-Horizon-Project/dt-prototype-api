@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "description": "Unmodified legacy five-building inputs; no explicit zoning or interface mass override.",
+  "project_config": "example.json",
+  "energy_config": "energy_example.json"
+}

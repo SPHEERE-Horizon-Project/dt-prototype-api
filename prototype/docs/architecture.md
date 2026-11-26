@@ -1,139 +1,152 @@
-# Software structure and runner flow
+# Building digital twin: software map
 
-The new optional [preflight](input_preflight.md), [measured acceptance](measured_data_validation.md)
-and [release/CI flow](release_and_ci.md) surround these existing runners without
-changing the thermal algorithms. The latter guide includes editable Mermaid
-source for the reliability tooling.
+DT-Prototype is a calculation and analysis core for a building digital twin.
+It supports physical simulation, statistical analysis of measured or simulated
+energy, and downstream asset assessment. It does not currently provide live
+sensor ingestion, a state estimator or a control service. Since 0.7.0 it computes
+KPIs, simulates measured weather years, compares runs with meters and calibrates a few
+global inputs (see the layers below and [release 0.7.0](release_0_7_0.md)). A twin
+application can compose the existing calculations around versioned building data and
+observations.
 
-The five named components have matching package folders under
-`src/dt_prototype/`. Four runners select thermal solvers. Each can return useful
-heating and cooling demand directly, or pass that demand to `Energy_carriers`
-for system conversion, renewable allocation, grid exchange and impacts.
+Read this page for structure, [workflows](workflows.md) for the modelling journey,
+[case-study rationale](case_studies_and_tests.md) for what the evidence means,
+and [extension and KPI design](extensions_and_kpis.md) for future development.
+The [critical review](critical_review_20261111.md) records findings and changes.
+The [implemented reusable tools](reusable_tools.md) describe the subsequent
+solver catalogue, diagnostics policy, sampled studies and KPI commands.
+Use [installation](installation.md) and the
+[worked walkthrough](parametric_sequential_runs.md) for executable commands.
 
-The Mermaid source below is the diagram text, so it can be edited and rendered
-by Markdown viewers that support Mermaid.
+## Responsibilities and input boundaries
 
 ```mermaid
 flowchart TD
-    PC[pipeline JSON] --> P[run_pipeline.py]
-    P --> PM{Execution mode}
-    PM -->|Forward| E
-    PM -->|Inverse| IR[run_inverse_models.py]
-    ME[Measured interval energy and hourly weather] --> IR
-    EP -->|Optional forward analysis| IR
-    IR --> IM[5P monthly / OpenDSM billing / OpenDSM hourly]
-    IM --> IO[Saved models, predictions, metrics and diagnostics]
-    EP --> PS{Assessment enabled?}
-    PS -->|Yes, after energy| A
-    PS -->|No| SK[record assessment skipped]
-    C[configs + data/examples] --> R[shared input preprocessing]
-    R --> D[run_dynamic_rc.py]
-    R --> M[run_monthly_ss.py]
-    R --> S[run_monthly_ss_simplified.py]
-    R --> V[run_monthly_ss_vbdd.py]
-    D --> DP[Dynamic_RC<br/>5R1C / 7R2C]
-    M --> MP[Monthly_SS<br/>semi-stationary]
-    S --> SP[Monthly_SS_simplified<br/>simplified balance + energy signature]
-    V --> VP[Monthly_SS_VBDD<br/>variable-base degree days]
-    DP --> Q[useful thermal demand]
-    MP --> Q
-    SP --> Q
-    VP --> Q
-    Q --> E[run_energy_carriers.py]
-    E --> EP[Energy_carriers<br/>systems + renewables + meter + impacts]
-    EP --> O[reports and monthly workbooks]
-    X[external LCC / LCA / MCI asset results] --> A[run_assessment.py]
-    AC[asset catalogue + auto/direct inputs] --> AQ[run_asset_quantities.py]
-    R --> AQ
-    AQ --> AI[resolved asset inventory]
-    AI --> X
-    AI --> A
-    EP --> A
-    A --> AR[static asset aggregates + operational comparison]
-    Q --> T[thermal-only reports]
+    G[Projected GeoJSON or geometry tables] --> P[Shared physical preprocessing]
+    L[Envelope, schedules, systems, EPW and operation] --> P
+    P --> F[Forward solver adapters]
+    F --> Q[Useful thermal demand]
+    Q --> E[Shared energy conversion and meter accounting]
+    E --> R[Versioned exports and manifests]
+    Q --> R
+    O[Measured energy, weather, identities and quality flags] --> I[Inverse data adapters]
+    R -->|Selected simulated target| I
+    I --> S[Fit, predict or evaluate statistical model]
+    S --> X[Predictions, residuals, metrics and saved model]
+    R --> K[Custom post-processing]
+    X --> K
+    A[Asset quantities and characterisation] --> C[Standalone LCC, LCA, MCI]
+    C --> B[Assessment importer]
+    E --> B
+    B --> K
 ```
 
-The runner files are thin command-line entry points. The matching package
-folders own their calculation and reporting code; `common/` owns shared input
-contracts and preprocessing. Shared comparison adapters used by
-`Monthly_SS_simplified` preserve the separate thermal solvers and do not alter
-their equations.
+The common approach is **shared identities, units, provenance and explicit
+adapters**, not a single table containing every possible input. Geometry and
+materials describe a physical system; measured intervals describe observations.
+Requiring geometry for meter-only regression would add unnecessary dependencies.
+A meter series cannot specify a physical envelope.
 
-`Inverse_models` is a supporting analysis package. It reuses the existing 5P
-fitter and calls pinned OpenDSM through an isolated worker. Its interval/meter
-contract supports measured data independently of simulation; no statistical fit
-changes physical inputs. The [inverse-model guide](inverse_models.md) contains
-the full dispatch diagram and the input/output contract.
+| Responsibility | Existing owner | Boundary to preserve |
+|---|---|---|
+| Physical inputs | `common/project.py`, `common/preprocessing/`, `preparation.py` | Both geometry routes produce the same building/zone/surface objects |
+| Component dynamic parameters | `common/wall_dynamics.py`, `common/solar_collector.py` | One ISO 13786 / VDI 6007 chain matrix for 5R1C, Monthly_SS and 7R2C ([methods](wall_dynamic_parameters.md)); one collector equation for native and shared energy paths |
+| Thermal calculation | Four forward component folders | Each solver owns its equations and approximations |
+| Services/carriers/meters | `Energy_carriers/` | Positive interval energy, explicit efficiencies, renewables and balance checks |
+| Statistical modelling | `Inverse_models/` | Interval/weather contract, quality/split policy and saved-model identity |
+| Orchestration/reporting | `cli.py`, `pipeline.py`, `study.py`, `recipe.py`, component reporting | Select operations and preserve status/provenance; no new physics or project-specific KPIs |
+| KPIs (0.7.0) | `postprocessing/` (catalogue, settings, streams, rules, comfort, inverse and M&V, alignment, overheating), `common/building_facts.py` | Reads completed exports only; KPI definitions are catalogue data; every catalogue row appears once in `coverage.csv` |
+| Measured data and calibration (0.7.0) | `common/preprocessing/measured_weather.py`, `postprocessing/alignment.py`, `calibration.py` | Weather becomes an ordinary EPW; meters compared only on the same carrier and boundary; calibration runs existing preparation and forward code and never edits sources |
+| Input workbooks (0.7.0) | `project_workbook.py`, `postprocessing/workbook.py` | Compile into the existing JSON/CSV contracts; no second input format downstream |
 
-The shared surface contract has an optional `boundary_condition` override.
-`auto` preserves existing surface-type behaviour; `adiabatic` marks an
-uncoupled thermal boundary while retaining physical construction and inventory.
-Dynamic and monthly zone assembly apply it before thermal parameters/gains are
-prepared. Simplified and VBDD adapters inherit those prepared coefficients.
-Physical roof irradiance for renewables remains independent. See
-[adiabatic surface boundaries](adiabatic_boundaries.md) for the input and limits.
+`Assessment/` and `standalone/` are downstream asset tools. Inventory sizing
+factors do not resize thermal plant. The characterisation runner can invoke
+standalone calculators; the pipeline Assessment stage imports their results.
 
-## Component layout
+## Solvers are approximations, not an accuracy ladder
 
-Forward and inverse workflows share orchestration conventions, identities,
-provenance and output status. They have different input contracts: geometry and
-physical assumptions for simulation; interval energy/weather for statistical
-fitting. Neither automatically calibrates the other. See the
-[operational guide](running_forward_and_inverse.md) for execution examples.
-
-| Component | Package | Runner | Responsibility |
+| Family | Calculation | Reason to choose it | Limitation |
 |---|---|---|---|
-| `Dynamic_RC` | `src/dt_prototype/dynamic_rc/` | `runners/run_dynamic_rc.py` | Dynamic_RC 5R1C and 7R2C models |
-| `Monthly_SS` | `src/dt_prototype/monthly_ss/` | `runners/run_monthly_ss.py` | Monthly semi-stationary heat balance |
-| `Monthly_SS_simplified` | `src/dt_prototype/monthly_ss_simplified/` | `runners/run_monthly_ss_simplified.py` | Simplified semi-stationary monthly balance, energy-signature inverse modelling and comparison adapters; includes the preserved historical Model 3 implementation |
-| `Monthly_SS_VBDD` | `src/dt_prototype/monthly_ss_vbdd/` | `runners/run_monthly_ss_vbdd.py` | Monthly variable-base degree-day model and solar variants |
-| `Energy_carriers` | `src/dt_prototype/energy_carriers/` | `runners/run_energy_carriers.py` | Shared systems, conversion curves, renewables, meter balances and carrier impacts |
+| Dynamic_RC 5R1C / 7R2C | RC time integration; loads and state temperatures | Dynamics, schedules, controls and peaks | Initial-state sensitivity; independent zones; more states do not establish empirical accuracy |
+| Monthly_SS | Monthly semi-stationary sensible balance | Monthly demand and scenario screening | Cannot reconstruct hourly peaks/coincidence |
+| Monthly_SS_simplified | Mapped monthly balance, zone sum or building collapse | Reduced representation and aggregation sensitivity | Mapping, mass-class and collapsed-input approximations |
+| Monthly_SS_VBDD | Variable-base degree days; direct/temperature-linear solar; monthly/fixed utilisation | Loss/gain moments and response approximations | Direct monthly equivalence to Monthly_SS is conditional; other variants are distinct |
+| 5P monthly inverse | Bounded temperature-response regression | Baseload/change points and monthly normalisation | Coverage and identifiability; fitted coefficients are not identified physical components |
+| OpenDSM billing / hourly | Statistical baseline and prediction | Billing or genuine hourly analysis | Separate runtime; native qualification and uncertainty limits |
 
-`Assessment` is a supporting downstream package and runner. It validates and
-aggregates externally assessed LCC, LCA and MCI asset results without changing
-the five named simulation components. See [asset assessment integration](assessment_integration.md).
+See [solver selection](solver_selection.md) for exact selectors. Shared default
+comparisons use ideal emitters and a defined sensible boundary; explicit moisture
+mode adds latent services. Native Dynamic_RC plant options are a different
+boundary: they can change emitter physics and useful demand.
 
-`src/dt_prototype/pipeline.py` and `runners/run_pipeline.py` orchestrate the
-existing energy workflow and optional Assessment stage, disabled by default.
-The wrapper can reuse a compatible completed energy run and records stage
-execution and declared-row coverage separately. It does not call the standalone
-calculators or change physical plant sizing. The [pipeline guide](pipeline.md)
-defines configuration, provenance, outputs and the editable detailed diagram.
+## Interfaces that already provide modularity
 
-The supporting `run_asset_quantities.py` prepares auto/direct quantities from a
-data catalogue and shared project drivers. Its inventory is reused across
-thermal models, exported for external assessment and optionally checked by the
-Assessment importer. It does not change solver/system settings. See
-[quantity inputs, sizing rules and diagram](asset_quantities.md).
+| Interface | Input | Output |
+|---|---|---|
+| `ProjectInputs.load(...).preprocess()` | Project JSON, geometry, libraries, EPW | Prepared district/buildings/weather |
+| `Energy_carriers.adapters.solve_cases(...)` | Prepared building, weather, operating/solver options | `ThermalCase`: name, resolution, representation and zone frames |
+| `ThermalCase.total()` | Aligned zone frames | Positive kWh for each service, time and month |
+| `energy_inputs(...)`, `calculate(...)` | Thermal case, ancillary/renewable data, energy config | Services/carriers/meters at interval, monthly and annual resolution |
+| `Inverse_models.adapters.load_dataset(...)` | Measured CSVs or selected simulation outputs | `Dataset`: observations, weather, series identities, clock and provenance |
+| `run_inverse(...)` | Data config, backends and operation | Saved models, predictions, metrics and individual status |
 
-The embedded `Monthly_SS_simplified/model3/` directory preserves the original
-Model 3 source and golden outputs as provenance. “Model 3” is the historical
-method name; `Monthly_SS_simplified` is the current component name.
+These are internal Python interfaces, not a promised stable plugin API.
+`common/solvers.py` owns the static capability catalogue and comparison order;
+adding a solver still requires its physical adapter and tests.
+`Monthly_SS_simplified/engines/base.py` also defines a monthly
+`ForwardPhysicsEngine`; it is not the universal dispatch interface. Avoid a
+second universal abstraction until another solver demonstrates a concrete need.
 
-## Supporting folders
+The physical schema still requires `dynamic` and `simplified` settings even for
+another family. A future version can separate common physical settings from
+selected-solver options, while an adapter continues reading schema 1.0. Do not
+silently remove mandatory fields now.
 
-| Location | Purpose |
+## Execution layers
+
+| Entry point | Responsibility | Boundary |
+|---|---|---|
+| Individual thermal runners | One thermal family; optional shared energy path | No measured fitting by default |
+| `run_Energy_carriers.py` | Physical solve, systems and comparison/sensitivity exports | Inverse meter predictions are not useful-demand inputs |
+| `run_Inverse_models.py` | Fit / predict / evaluate selected backends | No geometry requirement or physical parameter tuning |
+| `run_Pipeline.py` | New/reused energy, optional inverse analysis/assessment, inverse-only mode | No arbitrary probabilistic/calibration scheduler |
+| `run_Prepare.py` | Compact setup to private existing input contracts | No new thermal equations |
+| `run_Study.py` | Authored forward CSV rows, sequential execution, verified resume and route pairs | No automatic sampling or inverse job rows |
+| `scripts/sample_study.py` | Seeded paired designs compiled into the existing study contract | Independent marginals and explicit inequality constraints; no automatic physical calibration |
+| `scripts/postprocess_energy.py` | Explicit annual grid-import intensity and paired scenario savings | Requires complete shared-energy exports and reviewed areas |
+
+`engine=all` is a comparison experiment. The energy runner includes additional
+VBDD variants; the thermal study path has its own family/network case list.
+Do not assume both enumerate identical cases. Select an explicit engine for
+routine production work.
+Shared energy `diagnostics=core` omits extra sensitivity calculations and figures
+while retaining physical results and checks. `full` preserves historical outputs.
+
+Failure handling differs: the common thermal CLI isolates solver failures per
+building; shared energy execution fails a run on an exception; studies isolate
+jobs; inverse execution records series/backend failures. Inspect the owning
+manifest before treating a portfolio as complete.
+
+## Repository and change boundaries
+
+| Location | Role |
 |---|---|
-| `src/dt_prototype/common/` | Inputs, geometry, schedules, weather, validation and shared constants |
-| `configs/`, `data/examples/` | Versioned runnable configurations and fixtures |
-| `tests/` | Regression checks grouped by the five component names plus cross-component checks |
-| `spreadsheets/` | Formula companions for the three monthly solver components |
-| `reports/` | Accepted comparison results and workbook validation evidence |
-| `scripts/` | Release audit, result reproduction and delivery audit |
+| `configs/`, `data/examples/` | Runnable verification datasets and explicit assumptions |
+| `src/dt_prototype/common/` | Shared physical data and validation |
+| Solver component folders | Numerical code, adapters and reporting |
+| `runners/` | Thin command-line entry points |
+| `tests/`, `standalone/*/tests/` | Invariants, regression and integration checks |
+| `spreadsheets/` | Monthly formula companions with narrower scope than Python |
+| `reports/` | Compact evidence; excluded historical files have an archive index |
+| `outputs/` | New runs, generated evidence and custom exports |
 
-## Runner commands
+Keep the preserved `Monthly_SS_simplified/model3/` kernel and golden outputs
+intact until a separately reviewed migration establishes equivalent behaviour.
+Native plant conversion and shared energy conversion are also not interchangeable
+duplicate implementations. Adiabatic surfaces retain physical inventory and
+mass; thermal exposure and roof irradiance for renewables remain separate.
 
-Run each entry point from the project root. Output directories must be new.
-
-```powershell
-python runners/run_dynamic_rc.py --config configs/example.json --output outputs/Dynamic_RC --model 5R1C
-python runners/run_monthly_ss.py --config configs/example.json --output outputs/Monthly_SS
-python runners/run_monthly_ss_simplified.py --config configs/example.json --output outputs/Monthly_SS_simplified --zone-mode both
-python runners/run_monthly_ss_vbdd.py --config configs/example.json --output outputs/Monthly_SS_VBDD
-python runners/run_energy_carriers.py --config configs/example.json --energy-config configs/energy_example.json --engine all --output outputs/Energy_carriers
-```
-
-`Energy_carriers` accepts `--engine Dynamic_RC`, `Monthly_SS`,
-`Monthly_SS_simplified`, or `Monthly_SS_VBDD` to process one solver, and `all`
-to produce comparable outputs for all four. Monthly and dynamic energy inputs
-share the same downstream service and carrier calculations.
+Detailed contracts: [physical data](data_contracts.md), [inverse data](inverse_models.md),
+[shared energy](shared_energy_layer.md), [pipeline](pipeline.md),
+[asset assessment](assessment_integration.md), [zoning](zone_representation.md)
+and [adiabatic boundaries](adiabatic_boundaries.md).

@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "runs_csv": "study_legacy.csv",
+  "profiles": {"legacy": {"setup": "existing_dataset_setup.json", "engine": "all", "zone_mode": "both"}},
+  "datasets": {
+    "geo": {"geometry": "../data/examples/example_district.geojson", "geometry_format": "geojson"},
+    "tab": {"geometry": "../data/examples/tabular_geometry", "geometry_format": "tabular"}
+  }
+}

@@ -11,7 +11,7 @@ from unittest.mock import Mock
 
 import jsonschema
 import pytest
-from dt_prototype.energy_carriers.config import EnergyConfig
+from dt_prototype.Energy_carriers.config import EnergyConfig
 from fastapi.testclient import TestClient
 
 from spheere_dt_api.app import create_app
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROTOTYPE = ROOT / "prototype"
 CONFIGS = PROTOTYPE / "configs"
 EXAMPLES = PROTOTYPE / "data/examples"
-CALCULATORS = PROTOTYPE / "to_be_integrated"
+CALCULATORS = PROTOTYPE / "standalone"
 WEATHER = (EXAMPLES / "ITA_Venezia-Tessera.161050_IGDG.epw").read_bytes()
 SPEC = openapi_spec()
 ENERGY = SPEC["components"]["examples"]["EnergyConfigExample"]["value"]
@@ -233,7 +233,7 @@ def test_life_cycle_chain_from_quantities_to_assessment(client: TestClient) -> N
         "/assets/quantities",
         data={"run_id": "quantities"},
         files={
-            "inputs": file_part(EXAMPLES / "asset_quantity_inputs.xlsx"),
+            "inputs": file_part(EXAMPLES / "Asset_quantity_inputs.xlsx"),
             "catalogue": json_part(json.loads((CONFIGS / "asset_catalogue.json").read_text())),
             "project": json_part(project),
             "weather_epw": ("w.epw", WEATHER),
@@ -271,11 +271,11 @@ def test_life_cycle_chain_from_quantities_to_assessment(client: TestClient) -> N
 @pytest.mark.parametrize(
     "path,case,data,headline",
     [
-        ("/lcc", "lcc/benchmark_case.json", {}, ("outputs", "T560_global_cost_eur")),
-        ("/lca", "lca/benchmark_case.json", {}, ("outputs", "T585_total_embodied_carbon_kg")),
+        ("/lcc", "LCC/benchmark_case.json", {}, ("outputs", "T560_global_cost_eur")),
+        ("/lca", "LCA/benchmark_case.json", {}, ("outputs", "T585_total_embodied_carbon_kg")),
         (
             "/circularity",
-            "circularity/building_case.json",
+            "Circularity/building_case.json",
             {"mode": "building"},
             ("building", "mci"),
         ),
@@ -360,7 +360,7 @@ def test_pipeline_runs_in_the_background(client: TestClient) -> None:
 
 
 def test_runs_report_status_files_and_downloads(client: TestClient) -> None:
-    case = json.loads((CALCULATORS / "lcc/benchmark_case.json").read_text())
+    case = json.loads((CALCULATORS / "LCC/benchmark_case.json").read_text())
     assert (
         client.post("/lcc", data={"run_id": "cost"}, files={"case": json_part(case)}).status_code
         == 200
@@ -382,7 +382,7 @@ def test_runs_report_status_files_and_downloads(client: TestClient) -> None:
 
 
 def test_disabled_tool_and_timeouts_stay_local(tmp_path: Path) -> None:
-    case = json.loads((CALCULATORS / "lcc/benchmark_case.json").read_text())
+    case = json.loads((CALCULATORS / "LCC/benchmark_case.json").read_text())
     environ = {"DT_API_DISABLED_TOOLS": "lca", "DT_API_TIMEOUT_LCC": "0.001"}
     with TestClient(create_app(tmp_path, environ)) as client:
         disabled = client.post("/lca", files={"case": json_part(case)})
@@ -390,7 +390,7 @@ def test_disabled_tool_and_timeouts_stay_local(tmp_path: Path) -> None:
         assert disabled.json()["code"] == "tool_disabled"
         timed_out = client.post("/lcc", files={"case": json_part(case)})
         assert timed_out.status_code == 504
-        mci = json.loads((CALCULATORS / "circularity/building_case.json").read_text())
+        mci = json.loads((CALCULATORS / "Circularity/building_case.json").read_text())
         working = client.post(
             "/circularity", data={"mode": "building"}, files={"case": json_part(mci)}
         )
@@ -418,7 +418,7 @@ def test_dt_prototype_runtime_failure_stays_in_its_tool(client: TestClient, monk
 
 def test_slow_lane_does_not_block_fast_requests(tmp_path: Path) -> None:
     pipeline = {"schema_version": "1.0", "mode": "inverse", "inverse_config": "set by the API"}
-    case = json.loads((CALCULATORS / "lcc/benchmark_case.json").read_text())
+    case = json.loads((CALCULATORS / "LCC/benchmark_case.json").read_text())
     release = threading.Event()
     with TestClient(create_app(tmp_path, {"DT_API_SLOW_WORKERS": "1"})) as client:
         # Occupy the only slow worker until the fast request has been answered.

@@ -78,6 +78,12 @@
                 "7R2C"
               ]
             },
+            "diagnostics": {
+              "enum": [
+                "full",
+                "core"
+              ]
+            },
             "zone_mode": {
               "enum": [
                 "sum",

@@ -60,6 +60,16 @@ assumed to be projected metres and that assumption is written to the manifest.
 
 ## Conservative zoning rule
 
+An explicit source `Zone Count`/`zone_count` now selects 1/2/3 independent floor
+groups even when all uses agree. Three groups represent ground, all intermediate
+floors and top, with retained uncoupled interface mass. `Middle End Use` and
+`Upper End Use` (or their configured aliases) can override primary use; unknown
+explicit group uses fail. The report records this deliberate selection and the
+manifest counts three-zone buildings. This choice is never inferred from height
+alone. See [zoning and legacy compatibility](<zone_representation.md>).
+
+When no explicit count is supplied, the earlier conservative rule remains:
+
 The default is one zone, regardless of the number of storeys. A two-zone model
 is generated only when all of the following are true:
 
@@ -76,7 +86,7 @@ probable mixed use stays single-zone.
 ## Rule catalogue
 
 Start with
-[`configs/cadastral_archetype_rules.example.json`](../configs/cadastral_archetype_rules.example.json).
+[`configs/cadastral_archetype_rules.example.json`](<../configs/cadastral_archetype_rules.example.json>).
 Rules may filter on `year_min`, `year_max`, `end_uses`, `building_types`,
 `regions` and `climate_zones`. Missing selector lists mean wildcard. The most
 specific matching rule wins; `priority` resolves intentional precedence such

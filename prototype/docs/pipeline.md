@@ -1,5 +1,17 @@
 # Simulation pipeline with optional asset assessment
 
+For a first model, follow the [walkthrough](<parametric_sequential_runs.md>).
+Choose methods using [solver selection](<solver_selection.md>); this page is the
+pipeline configuration/orchestration reference, including inverse paths beyond
+the forward-only study CSV.
+
+For an ordered set of forward pipeline runs, the new
+[study wrapper](<parametric_sequential_runs.md>) generates and validates each
+configuration, then invokes this pipeline. Its master CSV and `run_log.csv`
+keep planned and effective execution settings explicit. The initial wrapper
+supports new forward runs; inverse analysis/reuse remain standalone pipeline
+operations rather than being silently rebound to snapshots.
+
 The pipeline now also supports `mode=inverse`, requiring `inverse_config` and
 accepting only `schema_version`, `description`, `mode`, and `inverse_config`.
 It bypasses geometry, thermal simulation, energy conversion and assessment.
@@ -8,10 +20,10 @@ set `analysis: {"enabled": true, "config": "inverse_simulation_example.json"}`
 to fit the newly completed energy results; it defaults to disabled. The selected
 inverse source must be `energy_run`; the current run replaces its configured
 results directory. An analysis failure preserves successful energy outputs and
-is recorded separately. See [inverse models](inverse_models.md) for examples,
+is recorded separately. See [inverse models](<inverse_models.md>) for examples,
 status/exit rules and an editable diagram covering both execution modes.
 
-`run_pipeline.py` runs the existing thermal/Energy_carriers workflow and optionally
+`run_Pipeline.py` runs the existing thermal/Energy_carriers workflow and optionally
 imports external whole-asset LCC/LCA/MCI results. Assessment defaults to disabled.
 It does not invoke the standalone calculators, assign prices/impacts, resize
 plant or combine annual operation with lifetime totals. Existing runners remain
@@ -23,13 +35,13 @@ From the project root, after the normal editable package installation:
 
 ```powershell
 # All four thermal families through the unchanged energy layer; no assessment.
-python runners/run_pipeline.py --config configs/pipeline_example.json --output outputs/pl_off
+python runners/run_Pipeline.py --config configs/pipeline_example.json --output outputs/pl_off
 
 # Reuse that completed energy run and connect all three external assessments.
-python runners/run_pipeline.py --config configs/pipeline_reuse_example.json --output outputs/pl_join
+python runners/run_Pipeline.py --config configs/pipeline_reuse_example.json --output outputs/pl_join
 
 # Alternatively, new Monthly_SS simulation followed by external assessment.
-python runners/run_pipeline.py --config configs/pipeline_assessment_example.json --output outputs/pl_on
+python runners/run_Pipeline.py --config configs/pipeline_assessment_example.json --output outputs/pl_on
 ```
 
 Every output directory must be new. Short paths help avoid Windows limits in
@@ -85,13 +97,13 @@ Its known inactive fields are ignored, while misspelled setting names remain err
 Enabled preflight checks the CSV header and row widths, rejects unknown module
 names, then validates selected modules only. Unfinished numeric values in known
 unselected modules do not block selected calculations. The independent
-`run_assessment.py` retains its strict validation of the entire supplied file.
+`run_Assessment.py` retains its strict validation of the entire supplied file.
 
 ## Data flow and ownership
 
 ```mermaid
 flowchart TD
-    C[Pipeline configuration] --> P[run_pipeline.py]
+    C[Pipeline configuration] --> P[run_Pipeline.py]
     P --> V[Preflight selected inputs and pin snapshots]
     V --> M{Energy mode}
     M -->|run| E[Existing Energy_carriers workflow and thermal solvers]
@@ -187,10 +199,10 @@ or independent validation of external valuation factors.
 
 ## Matched demonstration inputs
 
-[`pipeline_quantity_inputs_example.json`](../configs/pipeline_quantity_inputs_example.json)
+[`pipeline_quantity_inputs_example.json`](<../configs/pipeline_quantity_inputs_example.json>)
 can be resolved with the existing quantity runner. The checked-in
-[`pipeline_quantities_example.csv`](../configs/pipeline_quantities_example.csv)
-and [`pipeline_assets_example.csv`](../configs/pipeline_assets_example.csv)
+[`pipeline_quantities_example.csv`](<../configs/pipeline_quantities_example.csv>)
+and [`pipeline_assets_example.csv`](<../configs/pipeline_assets_example.csv>)
 use the same IDs and quantities for all five supplied buildings. They assess
 one illustrative 42 kW HP group per building: 90,000 EUR investment, 20,000 kg
 CO2e A1–A3 impacts, and MCI 0.61 with 900 kg mass. These are supplied example
@@ -201,7 +213,16 @@ data should replace these values and declare the real scope and design match.
 The existing legacy asset examples remain unchanged. Historical count-based
 benchmark values are not converted to capacity-based factors by this pipeline.
 Existing monthly and standalone formula workbooks require no formula changes
-for this orchestration addition; see [workbook instructions](workbook_instructions.md).
+for this orchestration addition; see [workbook instructions](<workbook_instructions.md>).
 
-See [implementation and validation](../reports/pipeline_20261021/implementation_report.md)
-and the preceding [integration analysis](optional_assessment_analysis_20261021.md).
+See [implementation and validation — optional archive](validation_archive.md)
+and the preceding [integration analysis — optional archive](validation_archive.md).
+
+## Preparing asset characterisation before this pipeline
+
+Use the [characterisation spreadsheet workflow](<asset_characterisation.md>) for
+asset costs/lives, LCA factors and MCI data, with optional standalone calculation.
+This is a separate preparation command. The pipeline's `asset_results` still
+expects completed external whole-asset results, not the raw characterisation
+workbook or standalone building global totals. No implicit valuation stage,
+quantity-to-plant feedback or annual/lifetime addition has been introduced.

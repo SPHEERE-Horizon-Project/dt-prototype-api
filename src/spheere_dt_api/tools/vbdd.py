@@ -29,7 +29,7 @@ def stager(run: Run, values: RequestValues) -> Job[EmptyMetadata]:
     config, _ = stage_project(run.inputs, project, values["weather_epw"])
     command = python(
         "-m",
-        "dt_prototype.monthly_ss_vbdd.cli",
+        "dt_prototype.Monthly_SS_VBDD.cli",
         "--config",
         str(config),
         "--output",

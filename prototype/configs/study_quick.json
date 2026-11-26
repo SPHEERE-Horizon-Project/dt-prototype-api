@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "description": "Short sequential smoke/parity check. Three zones, Monthly_SS, both input routes.",
+  "runs_csv": "study_quick.csv",
+  "profiles": {"house": {"setup": "parametric_example.json", "workflow": "energy", "engine": "Monthly_SS", "zone_mode": "sum"}},
+  "stop_on_error": false
+}

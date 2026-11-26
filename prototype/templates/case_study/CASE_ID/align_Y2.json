@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "alignment_id": "CASE_ID_gas_Y2",
+  "description": "CASE_ID, optional: year-2 meter readings against row Y2 of study_Y2 (the calibration_Y1 estimate with year-2 weather). Copy the Y2 'results' folder from outputs/study_Y2/run_log.csv into energy_run.results.",
+  "energy_run": {
+    "results": "outputs/study_Y2/jobs/REPLACE_WITH_Y2_JOB/a001/result/energy",
+    "model": "Monthly_SS",
+    "representation": "native_single_zone"
+  },
+  "measured": {
+    "observations": "data/observations.csv",
+    "clock": {"convention": "standard", "timezone": "Etc/GMT-1"},
+    "series": {
+      "CASE01/gas": {
+        "source_type": "measured",
+        "source_id": "REPLACE_WITH_METER_DATASET_ID",
+        "building_id": "CASE01",
+        "carrier": "natural_gas",
+        "meter_boundary_id": "natural_gas_import"
+      }
+    }
+  }
+}

@@ -4,8 +4,8 @@ Migrated from ``reference_ubem.city.buildings_creation_from_geojson`` and
 ``reference_building._geometry_auxiliary_functions``, simplified under the 80/20
 rule: building footprints (Polygon/MultiPolygon, projected CRS in metres) are
 extruded by their height attribute into one vertical external wall per
-footprint edge, a flat roof and a ground floor. Urban mutual shading is not
-migrated (extension point).
+footprint edge, a flat roof and a ground floor. Physical coordinates are retained
+for the optional shared direct-beam shading stage (see preprocessing.shading).
 
 Expected GeoJSON feature properties (as in the retained reference's example district):
 ``id``, ``Name``, ``End Use``, ``Envelope``, ``Height`` [m], ``Floors``,
@@ -18,9 +18,11 @@ the ground floor) and "lower" (the ground floor) — following the retained refe
 method (``reference_ubem.city.buildings_creation_from_geojson``): vertical walls
 are split by floor height, the roof belongs only to the upper zone, the
 ground floor only to the lower zone, and the two zones share no thermal
-element at their interface (unmodeled/adiabatic, as in the retained reference). Otherwise a
-building has exactly one zone, unchanged from the original single-zone
-behaviour.
+element at their interface (unmodeled/adiabatic, as in the retained reference).
+This legacy behaviour is retained when ``Zone Count`` is absent. An explicit
+``Zone Count`` of 1, 2 or 3 instead selects whole-building, ground/upper, or
+ground/middle/top floor groups, independently of whether their end uses differ.
+Explicit groups retain floor/ceiling mass at their uncoupled interfaces.
 """
 
 from __future__ import annotations
@@ -62,6 +64,11 @@ class SurfaceSpec:
     azimuth: float = 0.0
     tilt: float = 90.0
     boundary_condition: str = "auto"
+    surface_id: str = ""
+    vertices: list = field(default_factory=list)
+    rings: list = field(default_factory=list)
+    beam_factors: list[float] | None = None
+    shading_time_hash: str = ""
 
     def __post_init__(self) -> None:
         validate_boundary_condition(self.boundary_condition)
@@ -71,9 +78,8 @@ class SurfaceSpec:
 class ZoneGeometry:
     """Geometric description of one thermal zone within a building.
 
-    A building has one :class:`ZoneGeometry` (``zone_label="single"``), or
-    two — ``"upper"``/``"lower"`` — when the source declares separate uses
-    (see the module docstring). The tabular adapter records these zones
+    A building has one, two or three independent floor groups (``single``,
+    ``lower``, ``middle``, ``upper``). The tabular adapter records these zones
     directly. Everything genuinely per-zone lives here; fields that
     stay the same for both zones of a building (envelope, systems, total
     height/floors, footprint area) stay on :class:`BuildingGeometry`.
@@ -105,7 +111,7 @@ class BuildingGeometry:
     """Simulation-ready geometric description of one building.
 
     Produced from a GeoJSON feature, reconstructed from normalized CSV tables,
-    or built manually for single-building studies (FR-01). Holds one or two
+    or built manually for single-building studies (FR-01). Holds independent
     :class:`ZoneGeometry` in ``zones`` (see the module docstring for the
     two-zone convention); ``end_use``, ``net_floor_area``, ``volume`` and
     ``surfaces`` are derived from ``zones`` for backward compatibility with
@@ -125,6 +131,7 @@ class BuildingGeometry:
     height: float = 3.0  # [m] total building height
     footprint_area: float = 0.0  # [m2]
     zones: list[ZoneGeometry] = field(default_factory=list)
+    simulation_role: str = "simulate"
 
     def __init__(
         self,
@@ -142,6 +149,7 @@ class BuildingGeometry:
         volume: float | None = None,
         surfaces: list[SurfaceSpec] | None = None,
         zones: list[ZoneGeometry] | None = None,
+        simulation_role: str = "simulate",
     ) -> None:
         """Create a canonical zoned geometry from zoned or flat parameters.
 
@@ -159,6 +167,9 @@ class BuildingGeometry:
         self.n_floors = max(1, int(n_floors))
         self.height = float(height)
         self.footprint_area = float(footprint_area)
+        if simulation_role not in ("simulate", "obstacle", "ignore"):
+            raise ValueError("simulation_role must be simulate, obstacle or ignore")
+        self.simulation_role = simulation_role
 
         if zones is not None:
             if not zones:
@@ -223,6 +234,7 @@ class BuildingGeometry:
             "height": self.height,
             "footprint_area": self.footprint_area,
             "zones": [z.to_dict() for z in self.zones],
+            "simulation_role": self.simulation_role,
         }
 
     @classmethod
@@ -384,6 +396,17 @@ def building_geometry_from_feature(feature: dict) -> BuildingGeometry:
 
     height = float(_prop(props, "Height", default=3.0))
     n_floors = max(1, int(_prop(props, "Floors", "Nfloors", default=1)))
+    explicit_zones = _prop(props, "Zone Count", "zone_count")
+    if explicit_zones is not None:
+        floors_raw = _prop(props, "Floors", "Nfloors", default=1)
+        if isinstance(floors_raw, bool) or float(floors_raw) != n_floors or float(floors_raw) < 1:
+            raise ValueError("Floors must be a positive integer for explicit zoning")
+        if type(explicit_zones) is not int or explicit_zones not in (1, 2, 3):
+            raise ValueError("Zone Count must be the integer 1, 2 or 3")
+        if n_floors < explicit_zones:
+            raise ValueError("Zone Count cannot exceed the number of floors")
+    if not math.isfinite(height) or height <= 0:
+        raise ValueError("Height must be finite and positive")
     storey_height = height / n_floors
     if not 2.0 <= storey_height <= 6.0:
         warnings.warn(
@@ -420,7 +443,39 @@ def building_geometry_from_feature(feature: dict) -> BuildingGeometry:
         and n_floors >= 2
     )
 
-    if is_two_zone:
+    elevations = {}
+    net_coeff = float(_prop(props, "NetFloorCoeff", default=1.0))
+    if not math.isfinite(net_coeff) or not 0 < net_coeff <= 1:
+        raise ValueError("NetFloorCoeff must be in (0, 1]")
+    if explicit_zones is not None:
+        main_use = str(_prop(props, "End Use", default="residential"))
+        groups = [("single", 1, n_floors, main_use)]
+        if explicit_zones == 2:
+            groups = [("lower", 1, 1, str(lower_end_use_raw or main_use)),
+                      ("upper", 2, n_floors, upper_end_use)]
+        elif explicit_zones == 3:
+            groups = [("lower", 1, 1, str(lower_end_use_raw or main_use)),
+                      ("middle", 2, n_floors - 1, str(_prop(props, "Middle End Use") or main_use)),
+                      ("upper", n_floors, n_floors, upper_end_use)]
+        zones = []
+        for label, first, last, use in groups:
+            floors = last - first + 1
+            surfaces = _zone_surfaces(wall_segments, footprint, storey_height * floors,
+                                      floors, ext_wall_coeff, last == n_floors, first == 1)
+            # Each interface has one ceiling face below and one floor face above.
+            # Int* surfaces store mass; they introduce no outdoor or interzone flux.
+            for kind, present in [("IntFloor", first > 1), ("IntCeiling", last < n_floors)]:
+                if present:
+                    existing = next((s for s in surfaces if s.surface_type == kind), None)
+                    if existing is None:
+                        surfaces.append(SurfaceSpec(kind, footprint, tilt=0.0))
+                    else:
+                        existing.area += footprint
+            zones.append(ZoneGeometry(name if label == "single" else f"{name}_{label}",
+                label, use, floors, footprint * floors,
+                footprint * storey_height * floors * vol_coeff, surfaces))
+            elevations[label] = ((first - 1) * storey_height, last * storey_height)
+    elif is_two_zone:
         floor_height = height / n_floors
         upper_floors = n_floors - 1
         zones = [
@@ -465,6 +520,30 @@ def building_geometry_from_feature(feature: dict) -> BuildingGeometry:
             ),
         ]
 
+    # Preserve physical coordinates independently of area correction factors.
+    # The wall list follows the same polygon/ring/edge order as wall_segments.
+    edges = [(a,b) for p in polygons for ring in p for a,b in zip(ring,ring[1:])
+             if math.hypot(b[0]-a[0],b[1]-a[1]) >= 1e-6]
+    for zone in zones:
+        zone.net_floor_area *= net_coeff
+        for surface in zone.surfaces:
+            if surface.surface_type == "IntWall":
+                surface.area *= net_coeff
+        bottom, top = elevations.get(zone.zone_label, (
+            storey_height if zone.zone_label == "upper" else 0.0,
+            storey_height if zone.zone_label == "lower" else height))
+        wall_index = 0
+        for index, surface in enumerate(zone.surfaces):
+            surface.surface_id = f"{zone.zone_label}:{index}"
+            if surface.surface_type == "ExtWall":
+                a,b = edges[wall_index]
+                wall_index += 1
+                surface.vertices = [[a[0],a[1],bottom],[b[0],b[1],bottom],
+                                    [b[0],b[1],top],[a[0],a[1],top]]
+            elif surface.surface_type == "Roof":
+                surface.rings = [ring for p in polygons for ring in p]
+                surface.vertices = [[v[0],v[1],height] for v in polygons[0][0][:-1]]
+
     return BuildingGeometry(
         name=name,
         building_id=str(_prop(props, "id", "Name", default="0")),
@@ -476,6 +555,7 @@ def building_geometry_from_feature(feature: dict) -> BuildingGeometry:
         height=height,
         footprint_area=footprint,
         zones=zones,
+        simulation_role=str(_prop(props, "simulation_role", default="simulate")),
     )
 
 
@@ -491,6 +571,11 @@ def simple_building_geometry(
     heating_system: str = "IdealLoad",
     cooling_system: str = "IdealLoad",
     solar_technologies: str = "",
+    zone_count: int | None = None,
+    lower_end_use: str | None = None,
+    middle_end_use: str | None = None,
+    upper_end_use: str | None = None,
+    net_floor_coeff: float = 1.0,
 ) -> BuildingGeometry:
     """Build a rectangular single-building geometry directly — the
     GeoJSON-free entry route for single-building studies (FR-01).
@@ -553,6 +638,13 @@ def simple_building_geometry(
         },
         "geometry": {"type": "Polygon", "coordinates": [ring]},
     }
+    feature["properties"]["NetFloorCoeff"] = net_floor_coeff
+    if zone_count is not None:
+        feature["properties"]["Zone Count"] = zone_count
+    for key, value in [("Lower End Use", lower_end_use), ("Middle End Use", middle_end_use),
+                       ("Upper End Use", upper_end_use)]:
+        if value is not None:
+            feature["properties"][key] = value
     return building_geometry_from_feature(feature)
 
 

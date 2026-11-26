@@ -1,0 +1,65 @@
+section,field,unit,value,source,confidence,maps_to,notes
+identity,case_id,-,,,,folder name; building.building_id,"Short ASCII id (letters, digits, _ -); keep the folder path short (long paths are disabled)"
+identity,building_name,-,,,,building.name,
+identity,address_or_location,-,,,,(record only),Do not put personal data in file names
+identity,latitude_longitude,deg,,,,base EPW choice,Nearest EPW with the same climate; its header gives the location of the run
+identity,years_covered,YYYY;YYYY,,,,weather_Y1/Y2.year; calibration periods[].year; study rows,"Two consecutive NON-LEAP years (2024 and 2028 cannot be simulated as themselves). The reference year is separate (data_situation,reference_year_weather)"
+geometry,footprint_shape,-,rectangle,,,building.shape,"rectangle, L, T, U, H, courtyard; anything else -> hand-written Surfaces sheet"
+geometry,footprint_area_m2,m2,,,,building.footprint_area_m2,"Gross occupied plate, excluding courtyard or cut-outs"
+geometry,aspect_ratio,-,,,,building.aspect_ratio,Bounding-box length / depth before rotation
+geometry,wing_width_fraction,-,,,,building.wing_width_fraction,Only for L/T/U/H/courtyard
+geometry,wing_depth_fraction,-,,,,building.wing_depth_fraction,Only for L/T/U/H/courtyard
+geometry,n_floors_heated,-,,,,building.n_floors,Heated storeys only; unheated basement/attic -> boundary choice below
+geometry,storey_height_m,m,,,,building.storey_height_m,Floor-to-floor
+geometry,orientation_deg,deg,0,,,building.orientation_deg,"0 = long side facing south (azimuth 180) in the generated tables; check surfaces.csv after dt-prepare"
+geometry,net_floor_coeff,-,0.85,,,building.net_floor_coeff,Net conditioned / gross floor area (project rule)
+geometry,shared_walls,m2 per facade,,,,surfaces.csv boundary_condition = adiabatic,Needs the tabular route edited by hand (or the project workbook)
+geometry,window_area_per_facade,m2,,,,envelope wwr (one value for all walls),Record per facade even though the model takes one WWR (limit G5)
+geometry,ground_floor_boundary,-,ground,,,surface type GroundFloor,"Ground, unheated basement or open air; the model uses 0.7 x U to outdoor air"
+geometry,roof_type,-,flat,,,surface type Roof,
+envelope,envelope_key,-,,,,building.envelope; libraries/envelopes.json key,Create one entry per case; do not reuse demonstration keys
+envelope,U_wall,W/m2K,,,,ext_wall (layers or u_value + mass_class),Layers preferred; else u_value + mass_class Light/Medium/Heavy
+envelope,U_roof,W/m2K,,,,roof,
+envelope,U_ground_floor,W/m2K,,,,ground_floor,
+envelope,U_window,W/m2K,,,,window.u_value,
+envelope,g_window,-,,,,window g-value,
+envelope,wwr,-,,,,envelope wwr,Window area / gross external wall area
+envelope,infiltration_ach_prior,1/h,,,,envelope infiltration_ach (and schedule profile); parameters[].prior of the bridge,Blower-door n50 / 20 is a rough prior; calibration range must contain it. With an sd it can be a bridge prior
+envelope,source_of_envelope_data,-,,,,_source field,"EPC, survey, drawings, TABULA/URBEM code"
+use,end_use,-,residential,,,building.end_use; libraries/schedules.json key,One schedule entry per case; check people/appliances/lighting/DHW/ventilation values
+use,heating_setpoint_C,degC,,,,schedule heating_setpoint; parameters[].prior of the bridge,"From BMS logs, thermostat survey or contract; an independent value lets you calibrate fewer parameters"
+use,heating_hours,-,,,,schedule heating_setpoint profile,Night set-back or intermittent heating -> 24 h profile
+use,heating_season_days,day-of-year pair,288;120,,,project_base.operating.heating_season,Italian climatic zone rule (e.g. zone E 15 Oct - 15 Apr)
+use,occupancy_changes_by_year,-,,,,(record only),"Vacancy, holidays, COVID, change of use: explains differences between years"
+use,appliance_lighting_W_m2,W/m2,,,,schedule appliances/lighting,Check against the electricity meter in non-heating months
+use,dhw_l_per_m2_h,L/(m2 h),,,,schedule dhw.flow_l_per_m2_h,The demonstration residential schedule has ZERO DHW
+use,mechanical_ventilation,m3/(s m2),,,,schedule ventilation_flow_per_area; ahu,The demonstration residential schedule has ZERO ventilation
+systems,heating_generator,-,,,,building.heating_system; libraries/systems.json; energy.json technologies,"Type, fuel, nominal power, year; efficiency curve"
+systems,heating_emitters_distribution_control,-,,,,energy.json distribution/emission/regulation efficiency,
+systems,dhw_system,-,,,,energy.json services.dhw,Same generator as heating or separate
+systems,cooling_system,-,,,,building.cooling_system; energy.json,
+systems,pv_kWp_or_roof_fraction,-,0,,,energy.json pv,
+systems,solar_thermal_area,m2,0,,,energy.json solar_thermal,
+meters,meter_1_carrier_and_boundary,-,natural_gas / natural_gas_import,,,observations series; calibration/align series,One series per carrier and boundary
+meters,meter_1_end_uses,-,,,,(record only),"Heating, DHW, cooking ... Cooking is not modelled: estimate and subtract it, and record how"
+meters,meter_1_unit_and_conversion,-,,,,observations energy_kWh,"Sm3 -> kWh with the calorific basis (PCS or PCI) used by the carrier factors in energy.json"
+meters,meter_1_reading_dates,-,,,,interval_start/interval_end,"Calendar months, local dates, end exclusive; readings that cross a month are refused by dt-align"
+meters,meter_1_estimated_readings,-,,,,quality = excluded,Estimated bills are not measurements
+meters,meter_2_carrier_and_boundary,-,electricity / electricity_grid_import,,,observations series,Used to set appliance/lighting loads and to check cooling
+weather,station_name_and_operator,-,,,,(record only),
+weather,station_distance_and_altitude,km;m,,,,(record only),
+weather,station_time_convention,-,,,,weather_Y*.clock; timestamp_convention,"UTC, standard or civil time; stamp at interval end, start or instant"
+weather,hourly_variables,-,"temperature, RH, GHI, wind",,,data/station_Y*.csv,"Hourly preferred (needed by the 5P inverse model and the dynamic engines). Monthly means alone: bridge with a monthly engine only, through periods[].weather.monthly_mean_csv, flagged weather_approximation"
+data_situation,weather_source_Y1,-,hourly station,,,calibration periods[0].weather,"hourly station -> weather_Y1.json, then epw = outputs/weather_Y1/weather.epw; monthly means only -> monthly_mean_csv (period,temperature_C), flagged; nothing -> the year cannot be a period"
+data_situation,weather_source_Y2,-,hourly station,,,calibration periods[1].weather,As for year 1
+data_situation,reference_year_weather,-,,,,project_reference.json inputs.weather_epw and calendar_year,Typical year for the normalised result (nearest TMY or EPW; may be base.epw); any non-leap calendar_year. The bridge band and the 5P cross-check are given on this year
+data_situation,months_missing_or_estimated,YYYY-MM list,,,,"observations.csv (blank energy, or quality = excluded)",Reason per month; bridge/rows.csv reports them as not_measured
+data_situation,heating_season_actual,dates per year,,,,project_base/project_reference operating.heating_season; bridge.partial_months,Actual heating start and stop per year. Months with partial operation are excluded by the bridge (partial_months auto) and reported
+data_situation,changes_between_years,-,,,,(decides whether the years are pooled),"Retrofit, new generator, change of use or occupancy, vacancy: if anything changed, do not pool the years in one calibration; calibrate each year as its own period set or model the change"
+data_situation,submeters,-,none,,,bridge.submeters,"Heat meter on the emitters or the AHU coil, DHW meter, second carrier: each adds equations (docs/calibration.md, Sub-meters)"
+calibration,meter_efficiency_relative_sd,-,0.05,,,bridge.meter_efficiency_relative_sd,"REQUIRED, no default: relative sd of the generation efficiency (about 0.02-0.03 with a combustion test, 0.05-0.10 from the nameplate only; 0 = known). It moves the useful heat much more than the meter result"
+calibration,meter_reading_relative_sd,-,,,,bridge.weighting = wls_relative and bridge.relative_meter_sd,Relative uncertainty of a monthly reading (fiscal meter about 0.01-0.03). When known use wls_relative (recommended: OLS under-covered in the verification when months differ strongly). Blank -> ols with the robust covariance
+calibration,parameters,-,infiltration_ach; heating_setpoint_C,,,calibration parameters[],"Without priors at most one per group: H (infiltration_ach, opaque_u_scale, window_u_scale), balance (heating_setpoint_C, electric_gains_scale), ventilation (ventilation_flow_scale, ahu_heat_recovery_eff), base (dhw_scale), meter (heating_generation_scale)"
+calibration,priors,mean; sd,,,,parameters[].prior,"Only from independent evidence (blower door, BMS or thermostat survey, commissioning report). With priors several parameters per group are allowed and the card reports the shrinkage"
+calibration,holdout_choice,-,calibration_Y1: all of year 2; calibration: 2 months,,,holdout_months,calibration_Y1.json holds out year 2 (the out-of-sample test); calibration.json uses both years for the final estimate. Decide and record before running
+calibration,inverse_reference_sd_kWh,kWh,,,,bridge.reference_check.annual_sd_kWh,"Prediction sd of the 5P normalisation, if one has been computed; never assumed. Blank -> the cross-check uses the bridge band alone"

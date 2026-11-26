@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "criteria_id": "example_grid_import",
+  "description": "Illustrative complete-year grid-import intensity for the supplied five-building Monthly_SS case. Areas are sums of the supplied tabular zone net floor areas.",
+  "area_basis": "conditioned_net_floor_area_m2",
+  "floor_areas": "../data/examples/kpi_floor_areas.csv",
+  "runs": [
+    {
+      "run_id": "baseline",
+      "scenario_id": "baseline",
+      "results": "../outputs/energy_example",
+      "model": "Monthly_SS",
+      "representations": ["native_single_zone", "sum_of_independent_zones"]
+    }
+  ],
+  "pairs": []
+}

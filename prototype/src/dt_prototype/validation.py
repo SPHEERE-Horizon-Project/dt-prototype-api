@@ -77,15 +77,15 @@ class Preflight:
         return None, None
 
     def energy(self, path):
-        from .energy_carriers.config import EnergyConfig
+        from .Energy_carriers.config import EnergyConfig
         self.document(path, "energy")
         return self.attempt(f"{path}: technology/carrier domains", lambda: EnergyConfig.load(path))
 
     def inverse(self, path, defer_simulation=False, simulation_results=None):
-        from .inverse_models.adapters import load_dataset
-        from .inverse_models.workflow import model_settings
-        from .inverse_models.data import monthly, sha
-        from .monthly_ss_simplified.five_parameter import FiveParameterConfig
+        from .Inverse_models.adapters import load_dataset
+        from .Inverse_models.workflow import model_settings
+        from .Inverse_models.data import monthly, sha
+        from .Monthly_SS_simplified.five_parameter import FiveParameterConfig
 
         path = Path(path).resolve()
         data = self.document(path, "inverse")
@@ -152,6 +152,9 @@ class Preflight:
                         backend = m["backend"]
                         if backend == "5p_monthly" or (backend == "opendsm_billing" and frame.duration_h.eq(1).all()):
                             frame = monthly(dataset, s)
+                        if backend == "opendsm_daily":
+                            from .Inverse_models.data import daily
+                            frame = daily(dataset, s)
                         if backend == "opendsm_hourly":
                             if not frame.duration_h.eq(1).all():
                                 raise ValueError("hourly needs genuine one-hour intervals")

@@ -7,9 +7,9 @@ carrier performance, physical geometry or installed capacity limits.
 
 ## Start with the Excel input
 
-The [fillable input workbook](../data/examples/asset_quantity_inputs.xlsx)
+The [fillable input workbook](<../data/examples/Asset_quantity_inputs.xlsx>)
 contains the same illustrative building-1 inventory as
-[`asset_quantities_example.json`](../configs/asset_quantities_example.json).
+[`asset_quantities_example.json`](<../configs/asset_quantities_example.json>).
 It supersedes the earlier requirements questionnaire for quantity entry. The
 earlier questionnaire remains a record of catalogue/mapping questions.
 
@@ -45,7 +45,7 @@ extended. Use JSON for larger multi-building inventories.
 Run from an installed project environment:
 
 ```powershell
-python runners/run_asset_quantities.py --inputs data/examples/asset_quantity_inputs.xlsx --catalogue configs/asset_catalogue.json --config configs/example.json --output outputs/my_asset_quantities
+python runners/run_Asset_quantities.py --inputs data/examples/Asset_quantity_inputs.xlsx --catalogue configs/asset_catalogue.json --config configs/example.json --output outputs/my_asset_quantities
 ```
 
 The output directory must be new. Excel input requires the optional
@@ -58,7 +58,7 @@ uses Excel's cached estimate, quantity or PASS cells as model inputs.
 
 | Asset group | Unit | Basis |
 | --- | --- | --- |
-| Facade, roof, basement insulation, glazing, renovation allowance | `m2` | Declared treated/selected physical area. Glazing is excluded from opaque facade area. |
+| Facade, roof, basement / ground, glazing, renovation allowance | `m2` | Declared treated/selected physical area. Glazing is excluded from opaque facade area. |
 | Heat pump group, dedicated DHW HP, other generators, fan coils | `kW` | Total rated **thermal** output at declared heating/cooling conditions, not device count or electric input. |
 | PV | `kW` | Total installed module DC capacity at STC; kWp expressed as kW. |
 | Batteries | `kWh` | Total usable electrical storage capacity. |
@@ -156,7 +156,7 @@ areas from the inventory. Subset/system ownership still requires explicit scope.
 
 ## Catalogue and input contracts
 
-[`configs/asset_catalogue.json`](../configs/asset_catalogue.json) defines each
+[`configs/asset_catalogue.json`](<../configs/asset_catalogue.json>) defines each
 `catalogue_id`, category ID, name, layer, physical/virtual kind, unit, quantity
 basis and optional default rule. A new category using an existing rule needs
 data only. A new calculation rule needs a corresponding implementation/test.
@@ -171,7 +171,7 @@ are rejected. Asset IDs may be reused in different buildings/assessments.
 Try the pure direct example without geometry/weather preprocessing:
 
 ```powershell
-python runners/run_asset_quantities.py --inputs configs/asset_quantities_direct_example.json --catalogue configs/asset_catalogue.json --output outputs/my_direct_inventory
+python runners/run_Asset_quantities.py --inputs configs/asset_quantities_direct_example.json --catalogue configs/asset_catalogue.json --output outputs/my_direct_inventory
 ```
 
 The runner writes `resolved_asset_quantities.csv`, normalized inputs, resolved
@@ -187,7 +187,7 @@ long-form result CSV, preserving the inventory's identities, unit and quantity
 fields. Then run:
 
 ```powershell
-python runners/run_assessment.py --asset-results path/to/external_results.csv --asset-quantities outputs/my_asset_quantities/resolved_asset_quantities.csv --energy-results path/to/energy_run --output outputs/my_assessment
+python runners/run_Assessment.py --asset-results path/to/external_results.csv --asset-quantities outputs/my_asset_quantities/resolved_asset_quantities.csv --energy-results path/to/energy_run --output outputs/my_assessment
 ```
 
 The new `--asset-quantities` argument is optional. When supplied, it verifies
@@ -198,7 +198,7 @@ declared external rows; missing assessment metrics/assets are not invented.
 
 ## Architecture and verification
 
-The optional [pipeline runner](pipeline.md) can check this resolved inventory
+The optional [pipeline runner](<pipeline.md>) can check this resolved inventory
 when enabled external asset results return. It accepts either auto or direct
 preparation and does not rerun sizing or apply quantities to simulation plant.
 Quantity preparation remains independently available when assessment is disabled.
@@ -207,13 +207,13 @@ The following Mermaid block is the editable diagram source:
 
 ```mermaid
 flowchart LR
-    C[Asset catalogue and unit definitions] --> Q[run_asset_quantities.py]
+    C[Asset catalogue and unit definitions] --> Q[run_Asset_quantities.py]
     I[JSON or Excel auto/direct inputs] --> Q
     P[Existing shared project inputs] --> D[Common geometry and preliminary sizing drivers]
     D --> Q
     Q --> R[Resolved inventory by building and assessment]
     R --> X[External LCC / LCA / component MCI tool]
-    X --> A[run_assessment.py]
+    X --> A[run_Assessment.py]
     R --> V[Optional quantity validation]
     V --> A
     T[Four thermal runners] --> E[Energy_carriers]
@@ -225,4 +225,12 @@ New tests cover modes, defaults, direct zero/missing handling, units, ratios,
 references/cycles, overflow, BACS basis, static sizing, workbook input parsing
 and the optional assessment join. The workbook preview is recalculated with
 Artifact Tool and checked against Python; native Excel was not automated.
-See [implementation and regression evidence](../reports/asset_quantities_20261021/implementation_report.md).
+See [implementation and regression evidence — optional archive](validation_archive.md).
+
+## Characterise the resolved assets
+
+The quantity workbook resolves areas/capacities; the [characterisation workbooks](<asset_characterisation.md>)
+supply LCC prices/lives, LCA factors and MCI materials or scores. Their runner can
+join this resolver's CSV by exact assessment/building/asset IDs. Leave characterisation
+Base quantity and Sizing factor blank to inherit them, and select only supplied
+assets. No factor is applied twice and no quantity unit is converted implicitly.

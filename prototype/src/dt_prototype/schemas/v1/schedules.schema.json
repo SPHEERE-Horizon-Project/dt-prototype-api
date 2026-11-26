@@ -436,6 +436,59 @@
                   }
                 ]
               },
+              "humidity_operation": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "weekday": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 24,
+                        "maxItems": 24
+                      },
+                      "weekend": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 24,
+                        "maxItems": 24
+                      },
+                      "saturday": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 24,
+                        "maxItems": 24
+                      },
+                      "sunday": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 24,
+                        "maxItems": 24
+                      },
+                      "radiant_fraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "weekday"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
               "ventilation_ach": {
                 "anyOf": [
                   {
@@ -1143,6 +1196,59 @@
             ]
           },
           "humidity_setpoint_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "weekday": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 24,
+                    "maxItems": 24
+                  },
+                  "weekend": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 24,
+                    "maxItems": 24
+                  },
+                  "saturday": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 24,
+                    "maxItems": 24
+                  },
+                  "sunday": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 24,
+                    "maxItems": 24
+                  },
+                  "radiant_fraction": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "weekday"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "humidity_operation": {
             "anyOf": [
               {
                 "type": "number"

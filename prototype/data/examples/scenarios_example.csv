@@ -1,0 +1,3 @@
+scenario_id,description,baseline_scenario_id,note
+baseline,Supplied five-building example as given,,configs/energy_example.json
+pv_retrofit,PV added on building 1 (roof coverage 0.45),baseline,Illustrative alternative used in the WP3 evidence

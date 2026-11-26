@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "description": "Explicit six-storey rectangle. Existing example libraries/factors are illustrative. No plant resizing is implied.",
+  "project_config": "example.json",
+  "energy_config": "energy_example.json",
+  "geometry_format": "tabular",
+  "building": {
+    "building_id": "1",
+    "name": "Parametric example",
+    "footprint_area_m2": 300,
+    "aspect_ratio": 1.3333333333333333,
+    "n_floors": 6,
+    "storey_height_m": 3,
+    "orientation_deg": 0,
+    "zone_count": 3,
+    "net_floor_coeff": 1,
+    "end_use": "residential",
+    "lower_end_use": "services",
+    "middle_end_use": "residential",
+    "upper_end_use": "residential",
+    "envelope": "1981-1990",
+    "heating_system": "s8",
+    "cooling_system": "s1",
+    "solar_technologies": ""
+  }
+}

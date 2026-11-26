@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "settings_id": "example_kpis",
+  "description": "Illustrative KPIs for the supplied five-building Monthly_SS case. Run dt-building-facts with configs/example.json into outputs/facts_example and the Monthly_SS energy example into outputs/energy_example first (docs/kpi_layer.md). Targets are the SPHEERE defaults; the s36 heat pump of building 19 supplies ambient heat for E12.",
+  "catalogue": "kpi_catalogue.csv",
+  "select": "all",
+  "area_basis": "net_conditioned_area_m2",
+  "sources": {
+    "facts": "../outputs/facts_example/building_facts.csv",
+    "energy_runs": [
+      {
+        "run_id": "baseline",
+        "scenario_id": "baseline",
+        "results": "../outputs/energy_example",
+        "model": "Monthly_SS",
+        "representations": [
+          "native_single_zone",
+          "sum_of_independent_zones"
+        ]
+      }
+    ],
+    "pairs": [],
+    "inverse_runs": [],
+    "assessment": null,
+    "recorded": null,
+    "sensors": null
+  },
+  "targets": "targets_spheere.csv",
+  "renewable_share": {
+    "methods": [
+      "on_site_share",
+      "iso52000_rer"
+    ],
+    "ambient_heat_technologies": [
+      "zone_heating_s36",
+      "ahu_heating_s36",
+      "dhw_s36"
+    ],
+    "k_exp": 0
+  },
+  "comfort": {
+    "enabled": false
+  },
+  "carbon_price_per_kgCO2e": 0.08
+}

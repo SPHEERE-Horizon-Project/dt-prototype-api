@@ -246,7 +246,8 @@
             "enum": [
               "5p_monthly",
               "opendsm_billing",
-              "opendsm_hourly"
+              "opendsm_hourly",
+              "opendsm_daily"
             ]
           },
           {
@@ -287,6 +288,30 @@
                       },
                       "coefficient_lower_bound": {
                         "type": "number"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "humidity": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "humidification": {
+                        "type": "boolean"
+                      },
+                      "dehumidification": {
+                        "type": "boolean"
+                      },
+                      "low_ratio": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "high_ratio": {
+                        "type": "number",
+                        "minimum": 0
                       }
                     },
                     "required": [],
@@ -347,6 +372,31 @@
                       "solar",
                       "nonsolar"
                     ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "backend"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "backend": {
+                "const": "opendsm_daily"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "seed": {
+                    "type": "integer"
+                  },
+                  "allow_disqualified": {
+                    "type": "boolean"
                   }
                 },
                 "required": [],

@@ -16,7 +16,4 @@ htmlcov/
 data/private/
 .env
 .env.*
-
-# Optional complete validation evidence is distributed as a release asset.
-validation_archive/
-DT_Prototype_validation_archive.zip
+.runtime-deps/

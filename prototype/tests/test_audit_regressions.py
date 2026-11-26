@@ -90,7 +90,7 @@ def test_cli_rejects_ignored_engine_options(tmp_path, engine, flag, value):
 
 
 def test_cli_safe_paths_hash_identity_and_failed_building_isolation(tmp_path, monkeypatch):
-    import dt_prototype.monthly_ss.run as monthly
+    import dt_prototype.Monthly_SS.run as monthly
     project = ProjectInputs.load(ROOT / 'configs/example.json')
     district = project.preprocess()
     district.buildings[0].geometry.name = '../outside'

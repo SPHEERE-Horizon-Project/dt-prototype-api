@@ -1,6 +1,6 @@
 """Standalone life-cycle calculators: POST /lcc, /lca and /circularity.
 
-DT Prototype keeps these in `to_be_integrated/`, outside the installed package, each
+DT Prototype keeps these in `standalone/`, outside the installed package, each
 with its own runner script that puts its source folder on the import path.
 """
 
@@ -31,7 +31,7 @@ from ..core import (
     write_json,
 )
 
-FOLDER = PROTOTYPE / "to_be_integrated"
+FOLDER = PROTOTYPE / "standalone"
 
 
 @dataclass(frozen=True)
@@ -48,21 +48,21 @@ CALCULATORS = (
         Tool("lcc"),
         "/lcc",
         "runLcc",
-        "lcc/run_lcc.py",
+        "LCC/run_lcc.py",
         {"component": "technology_costs.csv", "building": "technology_costs.csv"},
     ),
     Calculator(
         Tool("lca"),
         "/lca",
         "runLca",
-        "lca/run_lca.py",
+        "LCA/run_lca.py",
         {"component": "technology_impacts.csv", "building": "technology_impacts.csv"},
     ),
     Calculator(
         Tool("circularity"),
         "/circularity",
         "runCircularity",
-        "circularity/run_circularity.py",
+        "Circularity/run_circularity.py",
         {"component": "material_mci.csv", "building": "component_mci.csv"},
     ),
 )

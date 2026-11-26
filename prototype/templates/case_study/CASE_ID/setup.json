@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "description": "CASE_ID forward model from essential building information (parametric footprint written as tabular geometry). TEMPLATE values: replace every number and library key from case_intake.csv.",
+  "project_config": "project_base.json",
+  "energy_config": "energy.json",
+  "geometry_format": "tabular",
+  "building": {
+    "building_id": "CASE01",
+    "name": "CASE_ID",
+    "footprint_area_m2": 300,
+    "aspect_ratio": 1.5,
+    "n_floors": 4,
+    "storey_height_m": 3.0,
+    "orientation_deg": 0,
+    "zone_count": 1,
+    "net_floor_coeff": 0.85,
+    "end_use": "residential",
+    "envelope": "1981-1990",
+    "heating_system": "s8",
+    "cooling_system": "s1",
+    "solar_technologies": ""
+  }
+}

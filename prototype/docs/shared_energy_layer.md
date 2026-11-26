@@ -1,6 +1,6 @@
 # Shared systems, carriers and renewables
 
-The `dt_prototype.energy_carriers` package applies one set of conversion and accounting equations after the `Dynamic_RC`, `Monthly_SS`, `Monthly_SS_simplified` and `Monthly_SS_VBDD` thermal solvers. Its kernel accepts interval energies directly, so it can also be used with externally prepared monthly inputs. The supplied example compares five buildings using the same system configuration, DHW/electric/fan schedules and renewable production for every solver.
+The `dt_prototype.Energy_carriers` package applies one set of conversion and accounting equations after the `Dynamic_RC`, `Monthly_SS`, `Monthly_SS_simplified` and `Monthly_SS_VBDD` thermal solvers. Its kernel accepts interval energies directly, so it can also be used with externally prepared monthly inputs. The supplied example compares five buildings using the same system configuration, DHW/electric/fan schedules and renewable production for every solver.
 
 ## Scope and comparable boundaries
 
@@ -78,7 +78,7 @@ E_{s,m}^{monthly}=\frac{Q_{s,generated,m}}{p_s(\overline T_m)}.
 
 These coincide for constant efficiency when renewable allocation and other assumptions coincide. A linear COP does not make its inverse linear; consequently variable-performance dynamic and monthly conversion need not coincide. Do not average hourly COPs as a substitute for \(\sum Q/\sum E\). `service_monthly.csv` reports this output/input ratio as `effective_performance` where delivered energy is positive, and leaves it undefined for an idle generator.
 
-`fit_performance_curve` in `src/dt_prototype/energy_carriers/curves.py` fits supplied temperature/performance samples by least squares. It returns serialisable coefficients, validity range, residuals, RMSE, maximum error and in-sample R². Samples must correspond to the same equipment service, supply-temperature regime and operating conditions. Fit diagnostics are not independent equipment validation. The baseline uses supplied constants; a separate sensitivity uses the existing Model 3 example linear curves, explicitly not fitted to these buildings. Polynomial behaviour has analytical tests.
+`fit_performance_curve` in `src/dt_prototype/Energy_carriers/curves.py` fits supplied temperature/performance samples by least squares. It returns serialisable coefficients, validity range, residuals, RMSE, maximum error and in-sample R². Samples must correspond to the same equipment service, supply-temperature regime and operating conditions. Fit diagnostics are not independent equipment validation. The baseline uses supplied constants; a separate sensitivity uses the existing Monthly_SS_simplified example linear curves, explicitly not fitted to these buildings. Polynomial behaviour has analytical tests.
 
 ## Common ancillary and renewable preprocessing
 
@@ -147,26 +147,26 @@ From the prototype directory after installing the package, or with `src` on `PYT
 
 ```powershell
 # Complete five-building comparison, including all thermal variants.
-python -m dt_prototype.energy_carriers.cli --config configs/example.json --energy-config configs/energy_example.json --engine all --output outputs/my_energy_comparison
+python -m dt_prototype.Energy_carriers.cli --config configs/example.json --energy-config configs/energy_example.json --engine all --output outputs/my_energy_comparison
 
 # Individual solver; dynamic supports 5R1C or 7R2C.
-python -m dt_prototype.energy_carriers.cli --config configs/example.json --energy-config configs/energy_example.json --engine Dynamic_RC --model 7R2C --output outputs/my_dynamic_energy
+python -m dt_prototype.Energy_carriers.cli --config configs/example.json --energy-config configs/energy_example.json --engine Dynamic_RC --model 7R2C --output outputs/my_dynamic_energy
 
 # Existing entry points accept the additional optional layer.
 python -m dt_prototype.cli monthly --config configs/example.json --energy-config configs/energy_example.json --output outputs/my_monthly_energy
 python -m dt_prototype.cli simplified --config configs/example.json --energy-config configs/energy_example.json --zone-mode both --output outputs/my_simplified_energy
-python -m dt_prototype.monthly_ss_vbdd.cli --config configs/example.json --energy-config configs/energy_example.json --solar temperature_linear --output outputs/my_vbdd_energy
+python -m dt_prototype.Monthly_SS_VBDD.cli --config configs/example.json --energy-config configs/energy_example.json --solar temperature_linear --output outputs/my_vbdd_energy
 
 # Generate a separate explicit example config from supported supplied templates.
-python -m dt_prototype.energy_carriers.cli --config configs/example.json --write-example-energy-config configs/my_energy_example.json
+python -m dt_prototype.Energy_carriers.cli --config configs/example.json --write-example-energy-config configs/my_energy_example.json
 ```
 
-Outputs and generated configurations refuse to overwrite existing paths. Example configuration generation is an explicit action and never substitutes defaults silently during an energy calculation. The `dt-energy-carriers` installed command is equivalent to `python -m dt_prototype.energy_carriers.cli`.
+Outputs and generated configurations refuse to overwrite existing paths. Example configuration generation is an explicit action and never substitutes defaults silently during an energy calculation. The `dt-energy-carriers` installed command is equivalent to `python -m dt_prototype.Energy_carriers.cli`.
 
 ## Direct monthly API and future extension
 
 ```python
-from dt_prototype.energy_carriers import EnergyConfig, calculate
+from dt_prototype.Energy_carriers import EnergyConfig, calculate
 
 cfg = EnergyConfig.load("configs/energy_example.json")
 # inputs: a DataFrame with complete monthly rows, or contiguous dynamic intervals.
@@ -184,7 +184,7 @@ Analytical tests cover independently calculated conversion/meter/impact examples
 
 The generated report includes monthly/annual carrier, primary-energy, carbon and cost tables, figures for each building, differences against QSS, reconciliation against the supplied heating/cooling report, PV-factor sensitivity, dynamic-derived monthly matching diagnostics and a separate linear-curve sensitivity. Detailed service tables retain performance and clipping flags. A manifest records resolved settings, assumptions, hashes, runtime versions and all balance residuals. Balances use \(10^{-6}+10^{-9}|E|\) kWh tolerance.
 
-The final [five-building report](../reports/shared_energy/comparison_report.md) includes linked individual-zone appendices and annual as well as monthly service/ancillary tables. To regenerate and attach automated test evidence after a calculation:
+The final [five-building report — optional archive](validation_archive.md) includes linked individual-zone appendices and annual as well as monthly service/ancillary tables. To regenerate and attach automated test evidence after a calculation:
 
 ```powershell
 New-Item -ItemType Directory -Path outputs -Force | Out-Null
@@ -192,12 +192,24 @@ python -m pytest -q -p no:cacheprovider --basetemp outputs/tests_current --junit
 python scripts/audit_shared_energy_delivery.py --output outputs/my_energy_comparison --config configs/example.json --pytest-xml outputs/test_results.xml
 ```
 
-The audit checks current input/configuration/source hashes against the run, validates local report links, and attaches the completed test-suite evidence. A source or input change requires a fresh calculation before this audit can succeed.
+The audit checks current input/configuration/source hashes against the run, validates local report links, and attaches the completed test-suite evidence. A source or input change requires a fresh calculation before this audit can succeed. `scripts/audit_shared_energy_delivery.py` is not in this repository; the release checks that replace it are in [release/CI](<release_and_ci.md>). The pytest command runs every test, so it needs the OpenDSM worker and the BESTEST weather file described there.
 
 Software verification, historical thermal regression and cross-model comparison establish implementation consistency. They do not establish measured-consumption accuracy or conformance with the ISO spreadsheet that is to be supplied later.
 
 ## Monthly Excel companions
 
-The [current workbook instructions](workbook_instructions.md) link three formula-driven editions: `Monthly_SS`, `Monthly_SS_simplified` and `Monthly_SS_VBDD`. They expose the same service conversion, carrier allocation, monthly PV/solar matching, meter balances and impact equations. The `Monthly_SS_VBDD` workbook follows the selected monthly/linear/fixed thermal variant. Original individual-zone thermal sheets remain available; system and renewable balances use the building meter. Prepared weather/ancillary/renewable production is explicitly imported. Frozen Python results supply terminal checks only.
+The [current workbook instructions](<workbook_instructions.md>) link three formula-driven editions: `Monthly_SS`, `Monthly_SS_simplified` and `Monthly_SS_VBDD`. They expose the same service conversion, carrier allocation, monthly PV/solar matching, meter balances and impact equations. The `Monthly_SS_VBDD` workbook follows the selected monthly/linear/fixed thermal variant. Original individual-zone thermal sheets remain available; system and renewable balances use the building meter. Prepared weather/ancillary/renewable production is explicitly imported. Frozen Python results supply terminal checks only.
 
-See [native workbook validation](../reports/workbooks/workbook_validation.md) for full numerical coverage, input perturbations, error scanning and save/reopen evidence. The [architecture](architecture.md) and [data contracts](data_contracts.md) define the shared responsibilities and time/unit boundaries. This workbook extension does not change thermal solvers or the energy engine.
+See [native workbook validation](<../reports/workbooks/workbook_validation.md>) for full numerical coverage, input perturbations, error scanning and save/reopen evidence. The [architecture](<architecture.md>) and [data contracts](<data_contracts.md>) define the shared responsibilities and time/unit boundaries. This workbook extension does not change thermal solvers or the energy engine.
+# Optional complete moisture boundary — 2026-11-05
+
+The original sensible-only boundary remains the default. With
+`operating.moisture.enabled=true`, the common converter additionally accepts
+humidification_kWh and dehumidification_kWh, routes them through explicit
+building.moisture_services, and includes gross AHU cooling/reheat corrections.
+See [moisture equations, device assumptions and validation](<moisture.md>).
+Attached heating/cooling generators and dedicated externally rejecting devices
+use the same service accounting; latent needs remain separate report rows.
+The complete benchmark and illustrative configuration are in
+configs/example_moisture.json and configs/energy_moisture_example.json.
+Existing sensible verification workbooks are not latent verification artifacts.

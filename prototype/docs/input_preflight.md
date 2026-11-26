@@ -1,6 +1,11 @@
 # Input contracts and validation before execution
 
-The optional `run_preflight.py` command validates inputs without invoking a
+For preparation in context, follow [step 3 of the walkthrough](<parametric_sequential_runs.md#3-prepare-and-inspect-the-building>)
+and [installation](<installation.md>). A passed preflight establishes readiness,
+not a solved model, route-equivalence test or empirical validation. Setup recipes
+are prepared through `run_Prepare.py`; study readiness uses `run_Study.py --prepare-only`.
+
+The optional `run_Preflight.py` command validates inputs without invoking a
 thermal solver or fitting an inverse model. Existing runners and valid input
 files retain their behavior. Preflight expands physical weather and schedules,
 so a large district may still take time and memory to validate.
@@ -8,10 +13,10 @@ so a large district may still take time and memory to validate.
 Run from the project root with the main environment and `PYTHONPATH=src`:
 
 ```powershell
-python runners/run_preflight.py --config configs/pipeline_example.json --report outputs/checks/forward.json
-python runners/run_preflight.py --kind project --config configs/example_tabular.json
-python runners/run_preflight.py --kind energy --config configs/energy_example.json
-python runners/run_preflight.py --kind inverse --config configs/inverse_5p_example.json
+python runners/run_Preflight.py --config configs/pipeline_example.json --report outputs/checks/forward.json
+python runners/run_Preflight.py --kind project --config configs/example_tabular.json
+python runners/run_Preflight.py --kind energy --config configs/energy_example.json
+python runners/run_Preflight.py --kind inverse --config configs/inverse_5p_example.json
 ```
 
 The JSON report collects independent schema, path, library, domain and
@@ -30,7 +35,7 @@ physical identity and clock. A reuse pipeline also checks energy provenance.
 
 ## Versioned machine-readable contracts
 
-The [schema directory](../src/dt_prototype/schemas/v1/) ships JSON Schema 2020-12
+The [schema directory](<../src/dt_prototype/schemas/v1>) ships JSON Schema 2020-12
 documents for project, pipeline, energy, inverse, envelope, schedule and system
 inputs, and parsed observation/weather CSV rows. Contract version **v1** covers
 the existing `schema_version: "1.0"` formats; no migration is required. Legacy
@@ -52,12 +57,12 @@ row widths and temporal semantics. Headers are case-sensitive. Energy is kWh per
 explicit interval, temperatures are °C, and GHI is W/m² for an hourly interval.
 Never supply kW under an energy header. IDs such as `001` remain strings.
 Geometry table and assessment CSV contracts retain their native validators and
-are specified in [data contracts](data_contracts.md) and
-[assessment integration](assessment_integration.md); the new row schemas do not
+are specified in [data contracts](<data_contracts.md>) and
+[assessment integration](<assessment_integration.md>); the new row schemas do not
 claim to describe every CSV output or every geometry exchange format.
 
 To deliberately change the schemas, edit
-[build_input_schemas.py](../scripts/build_input_schemas.py), regenerate them and
+[build_input_schemas.py](<../scripts/build_input_schemas.py>), regenerate them and
 run the contract tests. The generator never infers types from a particular
 building's data. Tests check generated/shipped equality and the supplied valid
 examples, as well as malformed-input rejection. Future incompatible changes

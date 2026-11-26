@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "recipe_id": "forward_inverse_kpi_example",
+  "description": "Building facts, a Monthly_SS forward run, a 5p_monthly fit on its monthly grid import and the KPIs of both, in one command. Paths are relative to this file.",
+  "stages": [
+    {
+      "id": "facts",
+      "type": "facts",
+      "config": "example.json"
+    },
+    {
+      "id": "forward",
+      "type": "energy",
+      "config": "example.json",
+      "energy_config": "energy_example.json",
+      "engine": "Monthly_SS",
+      "diagnostics": "core"
+    },
+    {
+      "id": "fit",
+      "type": "inverse",
+      "config": "inverse_recipe_example.json",
+      "bind": {
+        "source.results": "@forward"
+      }
+    },
+    {
+      "id": "kpi",
+      "type": "kpi",
+      "settings": "kpi_settings_recipe_example.json",
+      "bind": {
+        "sources.facts": "@facts/building_facts.csv",
+        "sources.energy_runs.0.results": "@forward",
+        "sources.inverse_runs.0.results": "@fit"
+      }
+    }
+  ]
+}

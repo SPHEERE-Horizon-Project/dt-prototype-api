@@ -61,7 +61,7 @@ def register(app: FastAPI, context: Context) -> None:
             ]
         command = python(
             "-m",
-            "dt_prototype.assessment.cli",
+            "dt_prototype.Assessment.cli",
             "--asset-results",
             str(results),
             "--output",
