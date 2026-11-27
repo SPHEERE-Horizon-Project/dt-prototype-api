@@ -23,13 +23,13 @@ task compose:up
 task compose:down
 ```
 
-OpenDSM models in `/inverse` need a separate Python (pandas 2) from the API (pandas 3). To support OpenDSM, run `WITH_OPENDSM=true task compose:up`. Otherwise, OpenDSM requests return `503`. Locally, use `task setup:opendsm` to create `.venv-opendsm` and set `DT_OPENDSM_PYTHON` to its Python.
+OpenDSM models in `/inverse` need a separate Python environment (pandas 2) from the API (pandas 3). To support OpenDSM, run `WITH_OPENDSM=true task compose:up`. Otherwise, OpenDSM requests return `503`. On Linux, install a build toolchain and BLAS/LAPACK development libraries, run `task setup:opendsm` to create `.venv-opendsm`, and set `DT_OPENDSM_PYTHON` to its Python.
 
 ## How it works
 
-- `prototype/` is the read-only Digital Twin API codebase.
+- `prototype/` contains the vendored DT Prototype source.
 - Each tool in `src/spheere_dt_api/tools/` runs a DT Prototype command independently, sharing helpers for input and execution.
-- `src/spheere_dt_api/hooks.py` adjusts requests before staging and results after reading. Fixes to the Digital Twin API go here.
+- `src/spheere_dt_api/hooks.py` adjusts requests before staging and results after reading.
 - Run files are stored in `inputs/<run_id>/` and `results/<run_id>/` under `DT_API_RUNS_ROOT`.
 - Long runs (`/pipeline`, OpenDSM) use dedicated workers and return `202` responses.
 
@@ -73,7 +73,7 @@ Download generated files through `GET /runs/{run_id}/files/{path}`.
 
 ## Releases
 
-The API and OpenAPI spec share one version, shown by `task version`. From `main`:
+The API and OpenAPI spec share one version, shown by `task version`. From a clean checkout on `main`:
 
 ```sh
 task release:patch  # or release:minor / release:major
@@ -81,14 +81,8 @@ git show
 task release:push
 ```
 
-GitHub Actions builds pull requests and publishes images on `main`, `v*` tags and manual runs:
+GitHub Actions builds pull requests targeting `main` and publishes images on pushes to `main`, release tags and manual runs:
 
 ```sh
-docker run --rm -p 8000:8000 ghcr.io/spheere-horizon-project/dt-prototype-api:0.2.1
+docker run --platform linux/amd64 --rm -p 8000:8000 ghcr.io/spheere-horizon-project/dt-prototype-api:main
 ```
-
-### Engine 0.7.0 in API 0.4.0
-
-DT Prototype 0.7.0 incorporates solver corrections from 0.6.0 and a new 5R1C heat-capacity calculation. Repeating a simulation can change its heating, cooling and derived energy values. Existing API requests and saved result files retain their formats. See the [0.6.0 corrections](prototype/docs/physics_corrections_20261112.md) and [0.7.0 release notes](prototype/docs/release_0_7_0.md).
-
-When updating a local checkout that built the earlier lowercase package on a case-insensitive filesystem, clear the generated `prototype/build` folder and run `uv sync --locked --extra dev --reinstall-package dt-prototype` to rebuild with the upstream package names.
